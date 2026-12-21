@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(GEODE_COMMON_SOURCES
+    src/catalog.cpp
     src/logger.cpp
     src/mod_manager.cpp
     src/native_mod_loader.cpp
