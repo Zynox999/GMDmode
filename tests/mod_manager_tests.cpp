@@ -1,4 +1,5 @@
 #include "geode/mod_manager.hpp"
+#include "geode/native_mod_loader.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -110,6 +111,38 @@ void test_missing_and_incomplete_mods(const std::filesystem::path& root) {
             "Updating an unknown mod should fail.");
 }
 
+
+#ifdef _WIN32
+void test_native_mod_load_and_unload(const std::filesystem::path& root) {
+#ifndef GEODE_TEST_MOD_PATH
+    throw std::runtime_error("Native test module path was not configured.");
+#else
+    const auto mod_dir = root / "example.hello";
+    const auto binary_dir = mod_dir / "bin";
+    std::filesystem::create_directories(binary_dir);
+    const auto source_dll = std::filesystem::path(GEODE_TEST_MOD_PATH);
+    const auto target_dll = binary_dir / "example.hello.dll";
+    require(std::filesystem::is_regular_file(source_dll),
+            "The example native test DLL was not built.");
+    std::filesystem::copy_file(
+        source_dll, target_dll, std::filesystem::copy_options::overwrite_existing);
+
+    geode::ModInfo mod;
+    mod.id = "example.hello";
+    mod.name = "Hello Mod";
+    mod.version = "1.0.0";
+    mod.directory = mod_dir.string();
+    mod.enabled = true;
+
+    geode::NativeModLoader loader;
+    require(loader.load(mod), "The native test DLL should load successfully.");
+    require(loader.is_loaded(mod.id), "The loaded DLL should be registered.");
+    require(loader.unload(mod.id), "The native test DLL should unload successfully.");
+    require(!loader.is_loaded(mod.id), "The DLL should no longer be registered after unload.");
+#endif
+}
+#endif
+
 } // namespace
 
 int main() {
@@ -122,6 +155,9 @@ int main() {
         test_enable_and_disable(root / "toggle");
         test_invalid_ids_versions_and_duplicates(root / "validation");
         test_missing_and_incomplete_mods(root / "invalid");
+#ifdef _WIN32
+        test_native_mod_load_and_unload(root / "native");
+#endif
 
         std::filesystem::remove_all(root);
         std::cout << "All ModManager tests passed.\n";
