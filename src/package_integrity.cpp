@@ -1,5 +1,6 @@
 #include "geode/package_integrity.hpp"
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <cctype>
 #include <fstream>
@@ -89,6 +90,62 @@ bool sha256_file(const std::filesystem::path& file, std::string& digest) {
     for (const auto byte : bytes) output << std::setw(2) << static_cast<unsigned int>(byte);
     digest = output.str();
     return true;
+#endif
+}
+
+
+bool verify_sha256_file(const std::filesystem::path& file, const std::string& expected_sha256) {
+    if (expected_sha256.size() != 64) return false;
+    std::string normalized;
+    normalized.reserve(expected_sha256.size());
+    for (const unsigned char c : expected_sha256) {
+        if (!std::isxdigit(c)) return false;
+        normalized.push_back(static_cast<char>(std::tolower(c)));
+    }
+    std::string actual;
+    return sha256_file(file, actual) && actual == normalized;
+}
+
+bool download_verified_package_https(const std::string& url,
+    const std::string& expected_sha256, const std::filesystem::path& destination,
+    std::uint64_t max_bytes) {
+    if (!is_allowed_package_url(url) || expected_sha256.size() != 64 || max_bytes == 0)
+        return false;
+    for (const unsigned char c : expected_sha256) {
+        if (!std::isxdigit(c)) return false;
+    }
+#ifdef _WIN32
+    static std::atomic<unsigned long long> sequence{0};
+    std::error_code error;
+    const auto parent = destination.parent_path();
+    if (!parent.empty()) std::filesystem::create_directories(parent, error);
+    if (error) return false;
+
+    std::filesystem::path staging;
+    HANDLE reservation = INVALID_HANDLE_VALUE;
+    for (int attempt = 0; attempt < 8 && reservation == INVALID_HANDLE_VALUE; ++attempt) {
+        staging = destination;
+        staging += L".verified." + std::to_wstring(GetCurrentProcessId()) + L"." +
+            std::to_wstring(GetTickCount64()) + L"." +
+            std::to_wstring(sequence.fetch_add(1, std::memory_order_relaxed));
+        reservation = CreateFileW(staging.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                  FILE_ATTRIBUTE_TEMPORARY, nullptr);
+    }
+    if (reservation == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(reservation);
+
+    bool ok = download_package_https(url, staging, max_bytes) &&
+              verify_sha256_file(staging, expected_sha256);
+    if (ok) {
+        ok = MoveFileExW(staging.c_str(), destination.c_str(),
+                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+    }
+    if (!ok) std::filesystem::remove(staging, error);
+    return ok;
+#else
+    (void)destination;
+    (void)max_bytes;
+    return false;
 #endif
 }
 
