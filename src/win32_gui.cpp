@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <shobjidl.h>
 
+#include "geode/catalog.hpp"
 #include "geode/logger.hpp"
 #include "geode/mod_info.hpp"
 #include "geode/mod_manager.hpp"
@@ -28,6 +29,10 @@ constexpr int ID_LOG_CLEAR = 1007;
 constexpr int ID_LOG_VIEW = 1008;
 constexpr int ID_INSTALL = 1009;
 constexpr int ID_REMOVE = 1010;
+constexpr int ID_CATALOG = 1011;
+constexpr int ID_CATALOG_SEARCH = 1012;
+constexpr int ID_CATALOG_LIST = 1013;
+constexpr int ID_CATALOG_DETAILS = 1014;
 
 HINSTANCE g_instance = nullptr;
 HWND g_search = nullptr;
@@ -36,9 +41,15 @@ HWND g_toggle = nullptr;
 HWND g_details = nullptr;
 HWND g_log_window = nullptr;
 HWND g_log_view = nullptr;
+HWND g_catalog_window = nullptr;
+HWND g_catalog_search = nullptr;
+HWND g_catalog_list = nullptr;
+HWND g_catalog_details = nullptr;
 HFONT g_font = nullptr;
 HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
+geode::CatalogManager g_catalog{"catalog/index.ini"};
+std::vector<geode::CatalogEntry> g_visible_catalog_entries;
 geode::NativeModLoader g_loader;
 std::vector<geode::ModInfo> g_visible_mods;
 bool g_initial_load_attempted = false;
@@ -155,6 +166,113 @@ std::wstring choose_mod_folder(HWND owner) {
     }
     dialog->Release();
     return selected;
+}
+
+void refresh_catalog_list() {
+    if (!g_catalog_list || !IsWindow(g_catalog_list)) return;
+    const std::wstring query = get_text(g_catalog_search);
+    SendMessageW(g_catalog_list, LB_RESETCONTENT, 0, 0);
+    g_visible_catalog_entries.clear();
+
+    for (const auto& entry : g_catalog.load()) {
+        const std::wstring searchable = widen(
+            entry.name + " " + entry.id + " " + entry.author + " " + entry.description);
+        if (!query.empty() && searchable.find(query) == std::wstring::npos) continue;
+        g_visible_catalog_entries.push_back(entry);
+        const std::wstring label = widen(entry.name) + L"  (" +
+            widen(entry.id) + L")  v" + widen(entry.version);
+        SendMessageW(g_catalog_list, LB_ADDSTRING, 0,
+                     reinterpret_cast<LPARAM>(label.c_str()));
+    }
+
+    if (g_visible_catalog_entries.empty()) {
+        SetWindowTextW(g_catalog_details,
+            L"No catalog entries found. Check catalog/index.ini.");
+    } else {
+        SendMessageW(g_catalog_list, LB_SETCURSEL, 0, 0);
+        const auto& entry = g_visible_catalog_entries.front();
+        const std::wstring details = L"Name: " + widen(entry.name) +
+            L"\\r\\nID: " + widen(entry.id) +
+            L"\\r\\nVersion: " + widen(entry.version) +
+            L"\\r\\nAuthor: " + widen(entry.author) +
+            L"\\r\\n\\r\\n" + widen(entry.description) +
+            L"\\r\\n\\r\\nCatalog entry only. Downloads are not enabled yet.";
+        SetWindowTextW(g_catalog_details, details.c_str());
+    }
+}
+
+void select_catalog_entry() {
+    const LRESULT selected = SendMessageW(g_catalog_list, LB_GETCURSEL, 0, 0);
+    if (selected == LB_ERR ||
+        static_cast<std::size_t>(selected) >= g_visible_catalog_entries.size()) return;
+    const auto& entry = g_visible_catalog_entries[static_cast<std::size_t>(selected)];
+    const std::wstring details = L"Name: " + widen(entry.name) +
+        L"\\r\\nID: " + widen(entry.id) +
+        L"\\r\\nVersion: " + widen(entry.version) +
+        L"\\r\\nAuthor: " + widen(entry.author) +
+        L"\\r\\n\\r\\n" + widen(entry.description) +
+        L"\\r\\n\\r\\nCatalog entry only. Downloads are not enabled yet.";
+    SetWindowTextW(g_catalog_details, details.c_str());
+}
+
+LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
+                                     WPARAM wparam, LPARAM lparam) {
+    switch (message) {
+    case WM_CREATE: {
+        auto make = [&](const wchar_t* type, const wchar_t* text, DWORD style,
+                        int x, int y, int width, int height, int id) {
+            HWND control = CreateWindowExW(
+                0, type, text, WS_CHILD | WS_VISIBLE | style,
+                x, y, width, height, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),
+                g_instance, nullptr);
+            SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(g_font), TRUE);
+            return control;
+        };
+        make(L"STATIC", L"MOD CATALOG  /  LOCAL INDEX", 0, 16, 14, 300, 24, 0);
+        g_catalog_search = make(L"EDIT", L"", WS_BORDER | ES_AUTOHSCROLL,
+                                16, 44, 390, 30, ID_CATALOG_SEARCH);
+        g_catalog_list = make(L"LISTBOX", L"",
+            WS_BORDER | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
+            16, 88, 390, 330, ID_CATALOG_LIST);
+        g_catalog_details = make(L"EDIT", L"",
+            WS_BORDER | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+            424, 88, 340, 330, ID_CATALOG_DETAILS);
+        make(L"STATIC",
+            L"This is a local metadata catalog. It does not download or execute files.",
+            0, 16, 438, 720, 24, 0);
+        refresh_catalog_list();
+        return 0;
+    }
+    case WM_COMMAND:
+        if (LOWORD(wparam) == ID_CATALOG_SEARCH && HIWORD(wparam) == EN_CHANGE) {
+            refresh_catalog_list();
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_CATALOG_LIST && HIWORD(wparam) == LBN_SELCHANGE) {
+            select_catalog_entry();
+            return 0;
+        }
+        return 0;
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
+    case WM_CTLCOLORSTATIC: {
+        HDC dc = reinterpret_cast<HDC>(wparam);
+        SetTextColor(dc, RGB(225, 228, 235));
+        SetBkColor(dc, RGB(29, 32, 39));
+        return reinterpret_cast<LRESULT>(g_background);
+    }
+    case WM_CLOSE:
+        DestroyWindow(window);
+        return 0;
+    case WM_DESTROY:
+        g_catalog_window = nullptr;
+        g_catalog_search = nullptr;
+        g_catalog_list = nullptr;
+        g_catalog_details = nullptr;
+        return 0;
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
 }
 
 void create_controls(HWND window) {
@@ -338,6 +456,20 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             }
             return 0;
         }
+        if (LOWORD(wparam) == ID_CATALOG) {
+            if (!g_catalog_window || !IsWindow(g_catalog_window)) {
+                g_catalog_window = CreateWindowExW(WS_EX_TOOLWINDOW,
+                    L"GMDmodeCatalogWindow", L"GMDmode — Mod Catalog",
+                    WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 800, 520,
+                    window, nullptr, g_instance, nullptr);
+            }
+            if (g_catalog_window) {
+                ShowWindow(g_catalog_window, SW_SHOW);
+                SetForegroundWindow(g_catalog_window);
+                refresh_catalog_list();
+            }
+            return 0;
+        }
         if (LOWORD(wparam) == ID_LOGS) {
             if (!g_log_window || !IsWindow(g_log_window)) {
                 g_log_window = CreateWindowExW(WS_EX_TOOLWINDOW, L"GMDmodeLogsWindow",
@@ -434,6 +566,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     logs_class.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
     logs_class.hbrBackground = g_background;
     if (!RegisterClassW(&logs_class)) {
+        if (com_initialized) CoUninitialize();
+        return 1;
+    }
+
+    const wchar_t catalog_class_name[] = L"GMDmodeCatalogWindow";
+    WNDCLASSW catalog_class{};
+    catalog_class.lpfnWndProc = catalog_window_proc;
+    catalog_class.hInstance = instance;
+    catalog_class.lpszClassName = catalog_class_name;
+    catalog_class.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
+    catalog_class.hbrBackground = g_background;
+    if (!RegisterClassW(&catalog_class)) {
         if (com_initialized) CoUninitialize();
         return 1;
     }
