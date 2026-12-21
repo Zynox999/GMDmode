@@ -21,7 +21,7 @@ if(WIN32)
         src/win32_gui.cpp
         ${GEODE_COMMON_SOURCES}
     )
-    target_link_libraries(geode PRIVATE comctl32)
+    target_link_libraries(geode PRIVATE comctl32 ole32 shell32)
 else()
     add_executable(geode
         src/main.cpp
