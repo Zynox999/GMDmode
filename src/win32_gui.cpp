@@ -170,6 +170,15 @@ std::wstring choose_mod_folder(HWND owner) {
     return selected;
 }
 
+std::wstring catalog_install_status(const geode::CatalogEntry& entry) {
+    const auto installed = g_manager.discover();
+    const auto found = std::find_if(installed.begin(), installed.end(),
+        [&](const geode::ModInfo& mod) { return mod.id == entry.id; });
+    if (found == installed.end()) return L"Not installed";
+    if (found->version == entry.version) return L"Installed (latest catalog version)";
+    return L"Update available (installed: " + widen(found->version) + L")";
+}
+
 void refresh_catalog_list() {
     if (!g_catalog_list || !IsWindow(g_catalog_list)) return;
     const std::wstring query = get_text(g_catalog_search);
@@ -181,7 +190,12 @@ void refresh_catalog_list() {
             entry.name + " " + entry.id + " " + entry.author + " " + entry.description);
         if (!query.empty() && searchable.find(query) == std::wstring::npos) continue;
         g_visible_catalog_entries.push_back(entry);
-        const std::wstring label = widen(entry.name) + L"  (" +
+        const auto installed = g_manager.discover();
+        const auto found = std::find_if(installed.begin(), installed.end(),
+            [&](const geode::ModInfo& mod) { return mod.id == entry.id; });
+        const std::wstring state = found == installed.end() ? L"[NEW] " :
+            (found->version == entry.version ? L"[INSTALLED] " : L"[UPDATE] ");
+        const std::wstring label = state + widen(entry.name) + L"  (" +
             widen(entry.id) + L")  v" + widen(entry.version);
         SendMessageW(g_catalog_list, LB_ADDSTRING, 0,
                      reinterpret_cast<LPARAM>(label.c_str()));
@@ -194,11 +208,12 @@ void refresh_catalog_list() {
         SendMessageW(g_catalog_list, LB_SETCURSEL, 0, 0);
         const auto& entry = g_visible_catalog_entries.front();
         const std::wstring details = L"Name: " + widen(entry.name) +
-            L"\\r\\nID: " + widen(entry.id) +
-            L"\\r\\nVersion: " + widen(entry.version) +
-            L"\\r\\nAuthor: " + widen(entry.author) +
-            L"\\r\\n\\r\\n" + widen(entry.description) +
-            L"\\r\\n\\r\\nCatalog entry only. Downloads are not enabled yet.";
+            L"\r\nID: " + widen(entry.id) +
+            L"\r\nVersion: " + widen(entry.version) +
+            L"\r\nAuthor: " + widen(entry.author) +
+            L"\r\nStatus: " + catalog_install_status(entry) +
+            L"\r\n\r\n" + widen(entry.description) +
+            L"\r\n\r\nCatalog metadata only. Package downloads are not enabled yet.";
         SetWindowTextW(g_catalog_details, details.c_str());
     }
 }
@@ -209,11 +224,12 @@ void select_catalog_entry() {
         static_cast<std::size_t>(selected) >= g_visible_catalog_entries.size()) return;
     const auto& entry = g_visible_catalog_entries[static_cast<std::size_t>(selected)];
     const std::wstring details = L"Name: " + widen(entry.name) +
-        L"\\r\\nID: " + widen(entry.id) +
-        L"\\r\\nVersion: " + widen(entry.version) +
-        L"\\r\\nAuthor: " + widen(entry.author) +
-        L"\\r\\n\\r\\n" + widen(entry.description) +
-        L"\\r\\n\\r\\nCatalog entry only. Downloads are not enabled yet.";
+        L"\r\nID: " + widen(entry.id) +
+        L"\r\nVersion: " + widen(entry.version) +
+        L"\r\nAuthor: " + widen(entry.author) +
+        L"\r\nStatus: " + catalog_install_status(entry) +
+        L"\r\n\r\n" + widen(entry.description) +
+        L"\r\n\r\nCatalog metadata only. Package downloads are not enabled yet.";
     SetWindowTextW(g_catalog_details, details.c_str());
 }
 
