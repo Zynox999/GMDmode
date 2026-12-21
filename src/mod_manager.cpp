@@ -251,4 +251,166 @@ bool ModManager::set_enabled(const std::string& id, bool enabled) const {
     return false;
 }
 
+
+bool ModManager::install_from_directory(const std::filesystem::path& source) const {
+    std::error_code error;
+    const auto source_status = std::filesystem::symlink_status(source, error);
+    if (error || !std::filesystem::is_directory(source_status) ||
+        std::filesystem::is_symlink(source_status)) {
+        Logger::write(LogLevel::warning, "Install rejected: source is not a normal directory.");
+        return false;
+    }
+
+    const auto manifest = source / "mod.ini";
+    const auto manifest_status = std::filesystem::symlink_status(manifest, error);
+    if (error || !std::filesystem::is_regular_file(manifest_status) ||
+        std::filesystem::is_symlink(manifest_status)) {
+        Logger::write(LogLevel::warning, "Install rejected: source does not contain a regular mod.ini.");
+        return false;
+    }
+
+    std::ifstream input(manifest);
+    if (!input) {
+        Logger::write(LogLevel::error, "Install failed: could not read mod.ini.");
+        return false;
+    }
+
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string line;
+    while (std::getline(input, line)) {
+        line = trim(line);
+        if (line.empty() || line.front() == '#' || line.front() == ';') continue;
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) continue;
+        const auto key = trim(line.substr(0, separator));
+        const auto value = trim(line.substr(separator + 1));
+        if (key == "id") id = value;
+        else if (key == "name") name = value;
+        else if (key == "version") version = value;
+    }
+    if (input.bad() || !is_valid_id(id) || name.empty() || !is_valid_version(version)) {
+        Logger::write(LogLevel::warning, "Install rejected: mod metadata is invalid or incomplete.");
+        return false;
+    }
+
+    const auto target = mods_directory_ / id;
+    const auto source_absolute = std::filesystem::weakly_canonical(source, error);
+    if (error) return false;
+    const auto mods_absolute = std::filesystem::weakly_canonical(mods_directory_, error);
+    if (error && error != std::errc::no_such_file_or_directory) return false;
+    error.clear();
+
+    // Do not install from inside the managed mods directory.
+    const auto relative_source = std::filesystem::relative(source_absolute, mods_absolute, error);
+    if (!error && !relative_source.empty() && *relative_source.begin() != "..") {
+        Logger::write(LogLevel::warning, "Install rejected: source is inside the managed mods directory.");
+        return false;
+    }
+    error.clear();
+
+    if (std::filesystem::exists(target, error) || error) {
+        Logger::write(LogLevel::warning, "Install rejected: a mod with this ID is already installed.");
+        return false;
+    }
+    std::filesystem::create_directories(mods_directory_, error);
+    if (error) {
+        Logger::write(LogLevel::error, "Install failed: could not create the mods directory.");
+        return false;
+    }
+    if (!std::filesystem::create_directory(target, error) || error) {
+        Logger::write(LogLevel::error, "Install failed: could not create the destination folder.");
+        return false;
+    }
+
+    bool copied = true;
+    std::filesystem::recursive_directory_iterator iterator(
+        source, std::filesystem::directory_options::none, error);
+    const std::filesystem::recursive_directory_iterator end;
+    if (error) copied = false;
+
+    for (; copied && iterator != end; iterator.increment(error)) {
+        if (error) {
+            copied = false;
+            break;
+        }
+
+        const auto entry_status = iterator->symlink_status(error);
+        if (error || std::filesystem::is_symlink(entry_status) ||
+            (!std::filesystem::is_directory(entry_status) &&
+             !std::filesystem::is_regular_file(entry_status))) {
+            copied = false;
+            break;
+        }
+
+        const auto relative = std::filesystem::relative(iterator->path(), source, error);
+        if (error) {
+            copied = false;
+            break;
+        }
+        const auto destination = target / relative;
+        if (std::filesystem::is_directory(entry_status)) {
+            std::filesystem::create_directories(destination, error);
+        } else {
+            std::filesystem::create_directories(destination.parent_path(), error);
+            if (!error) {
+                std::filesystem::copy_file(iterator->path(), destination,
+                    std::filesystem::copy_options::none, error);
+            }
+        }
+        if (error) copied = false;
+    }
+
+    if (!copied) {
+        std::error_code cleanup_error;
+        std::filesystem::remove_all(target, cleanup_error);
+        Logger::write(LogLevel::error, "Install failed while copying files; partial installation was removed.");
+        return false;
+    }
+
+    Logger::write(LogLevel::info, "Installed mod: " + id);
+    return true;
+}
+
+bool ModManager::remove_mod(const std::string& id) const {
+    if (!is_valid_id(id)) {
+        Logger::write(LogLevel::warning, "Removal rejected: invalid mod ID.");
+        return false;
+    }
+
+    const auto mods = discover();
+    for (const auto& mod : mods) {
+        if (mod.id != id) continue;
+
+        std::error_code error;
+        const auto directory = std::filesystem::path(mod.directory);
+        const auto status = std::filesystem::symlink_status(directory, error);
+        if (error || !std::filesystem::is_directory(status) ||
+            std::filesystem::is_symlink(status)) {
+            Logger::write(LogLevel::error, "Removal rejected: mod folder is not a normal directory.");
+            return false;
+        }
+
+        const auto root = std::filesystem::weakly_canonical(mods_directory_, error);
+        if (error) return false;
+        const auto canonical_directory = std::filesystem::weakly_canonical(directory, error);
+        if (error || canonical_directory.parent_path() != root) {
+            Logger::write(LogLevel::error, "Removal rejected: mod folder is outside the managed mods directory.");
+            return false;
+        }
+
+        std::filesystem::remove_all(canonical_directory, error);
+        if (error) {
+            Logger::write(LogLevel::error, "Could not remove mod directory: " + id);
+            return false;
+        }
+        Logger::write(LogLevel::info, "Removed mod: " + id);
+        return true;
+    }
+
+    Logger::write(LogLevel::warning, "Removal failed: mod was not found: " + id);
+    return false;
+}
+
 } // namespace geode
