@@ -58,7 +58,7 @@ if(BUILD_TESTING)
     )
 
     if(WIN32)
-        target_link_libraries(geode_tests PRIVATE bcrypt)
+        target_link_libraries(geode_tests PRIVATE winhttp bcrypt)
     else()
         target_link_libraries(geode_tests PRIVATE OpenSSL::Crypto)
     endif()
