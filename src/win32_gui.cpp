@@ -7,6 +7,7 @@
 
 #include "geode/mod_info.hpp"
 #include "geode/mod_manager.hpp"
+#include "geode/native_mod_loader.hpp"
 #include "geode/version.hpp"
 
 #include <algorithm>
@@ -29,6 +30,7 @@ HWND g_details = nullptr;
 HFONT g_font = nullptr;
 HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
+geode::NativeModLoader g_loader;
 std::vector<geode::ModInfo> g_visible_mods;
 
 std::wstring widen(const std::string& value) {
@@ -75,6 +77,16 @@ void refresh_list() {
     g_visible_mods.clear();
 
     const auto all_mods = g_manager.discover();
+
+    // Keep runtime state aligned with the saved enabled flags.
+    for (const auto& mod : all_mods) {
+        if (mod.enabled && !g_loader.is_loaded(mod.id)) {
+            (void)g_loader.load(mod);
+        } else if (!mod.enabled && g_loader.is_loaded(mod.id)) {
+            (void)g_loader.unload(mod.id);
+        }
+    }
+
     for (const auto& mod : all_mods) {
         const std::wstring searchable = widen(mod.name + " " + mod.id);
         if (!query.empty() && searchable.find(query) == std::wstring::npos) continue;
@@ -117,7 +129,7 @@ void create_controls(HWND window) {
         return control;
     };
 
-    make_control(0, L"STATIC", L"GEODE", WS_CHILD | WS_VISIBLE, 24, 18, 150, 32, 0);
+    make_control(0, L"STATIC", L"GMDmode", WS_CHILD | WS_VISIBLE, 24, 18, 150, 32, 0);
     make_control(0, L"STATIC", L"MOD LIBRARY  /  WINDOWS", WS_CHILD | WS_VISIBLE,
                  25, 48, 260, 22, 0);
     make_control(WS_EX_CLIENTEDGE, L"EDIT", L"",
@@ -140,7 +152,7 @@ void create_controls(HWND window) {
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 480, 405, 165, 38, ID_TOGGLE);
     make_control(0, L"BUTTON", L"Refresh",
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 24, 480, 110, 34, ID_REFRESH);
-    make_control(0, L"STATIC", L"Geode is currently a metadata manager, not a game mod loader.",
+    make_control(0, L"STATIC", L"Native DLL modules run with the same permissions as GMDmode. Use trusted mods only.",
         WS_CHILD | WS_VISIBLE, 24, 535, 650, 24, 0);
 }
 
@@ -167,10 +179,37 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             const LRESULT selected = SendMessageW(g_list, LB_GETCURSEL, 0, 0);
             if (selected != LB_ERR &&
                 static_cast<std::size_t>(selected) < g_visible_mods.size()) {
-                const auto& mod = g_visible_mods[static_cast<std::size_t>(selected)];
-                if (g_manager.set_enabled(mod.id, !mod.enabled)) refresh_list();
-                else MessageBoxW(window, L"Could not update mod metadata.",
-                                 L"Geode", MB_OK | MB_ICONWARNING);
+                const auto mod = g_visible_mods[static_cast<std::size_t>(selected)];
+                if (!mod.enabled) {
+                    if (!g_manager.set_enabled(mod.id, true)) {
+                        MessageBoxW(window, L"Could not enable this mod in mod.ini.",
+                                    L"GMDmode", MB_OK | MB_ICONWARNING);
+                        return 0;
+                    }
+
+                    const auto updated_mods = g_manager.discover();
+                    const auto found = std::find_if(updated_mods.begin(), updated_mods.end(),
+                        [&](const geode::ModInfo& item) { return item.id == mod.id; });
+                    if (found == updated_mods.end() || !g_loader.load(*found)) {
+                        (void)g_manager.set_enabled(mod.id, false);
+                        MessageBoxW(window,
+                            L"The mod was not loaded. Check that its DLL exists at "
+                            L"mods/<id>/bin/<id>.dll and that it is a compatible trusted module. "
+                            L"The mod has been disabled again.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
+                    }
+                } else {
+                    if (g_loader.is_loaded(mod.id) && !g_loader.unload(mod.id)) {
+                        MessageBoxW(window, L"Could not unload the mod. Its enabled state was not changed.",
+                                    L"GMDmode", MB_OK | MB_ICONWARNING);
+                        return 0;
+                    }
+                    if (!g_manager.set_enabled(mod.id, false)) {
+                        MessageBoxW(window, L"Could not update mod.ini. The mod is no longer loaded.",
+                                    L"GMDmode", MB_OK | MB_ICONWARNING);
+                    }
+                }
+                refresh_list();
             }
             return 0;
         }
@@ -185,6 +224,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
     }
     case WM_DESTROY:
         if (g_font) DeleteObject(g_font);
+        g_loader.unload_all();
         if (g_background) DeleteObject(g_background);
         PostQuitMessage(0);
         return 0;
@@ -208,7 +248,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     window_class.hIcon = LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
     if (!RegisterClassW(&window_class)) return 1;
 
-    HWND window = CreateWindowExW(0, class_name, L"Geode — Mod Manager",
+    HWND window = CreateWindowExW(0, class_name, L"GMDmode — Mod Manager",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 880, 640,
         nullptr, nullptr, instance, nullptr);
     if (!window) return 1;
