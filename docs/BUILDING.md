@@ -31,7 +31,9 @@ The Windows application currently provides:
 - A searchable list of discovered mod catalog entries
 - Enabled/disabled status labels
 - A details panel with name, ID, version, and description
-- A button to change the metadata enabled flag
+- A button that loads a mod's native DLL when enabling it and unloads it when disabling it
+- Automatic loading of enabled native mods once when the application starts
+- Runtime loaded/not-loaded information in the details panel
 - A refresh button
 
 This is an initial native Win32 interface. It is intentionally dependency-free; visual styling may vary slightly with the Windows theme.
@@ -66,8 +68,25 @@ enabled=false
 
 IDs must be unique and contain a dot. Versions must use numeric dotted components such as `1.0.0`.
 
+## Native mod loading
+
+Place a native module at:
+
+```text
+mods/<mod-id>/bin/<mod-id>.dll
+```
+
+The module must export `geode_mod_init` and implement the ABI described in
+[MOD_API.md](MOD_API.md). Set `enabled=true` in its `mod.ini` to request loading
+when GMDmode starts. The Enable/Disable button also loads or unloads the DLL
+immediately. If enabling fails, GMDmode restores the disabled metadata state.
+
+**Security:** native DLLs execute with the same permissions as GMDmode. Only use
+modules from sources you trust.
+
 ## Current limitations
 
-The enable/disable command and desktop interface only update metadata. They do not load a DLL, execute code,
-patch the game, or communicate with Geometry Dash. A real integration layer is a separate
-future milestone and must be designed against a verified, compatible game/modding interface.
+The native loader is a standalone Windows DLL loader. It does not yet hook into,
+patch, or communicate with Geometry Dash, and it does not provide sandboxing.
+Compatibility with a real game build and a verified game integration interface
+remain future milestones.
