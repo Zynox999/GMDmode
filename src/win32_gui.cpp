@@ -11,6 +11,7 @@
 #include "geode/mod_info.hpp"
 #include "geode/mod_manager.hpp"
 #include "geode/native_mod_loader.hpp"
+#include "geode/remote_catalog.hpp"
 #include "geode/version.hpp"
 
 #include <algorithm>
@@ -33,6 +34,7 @@ constexpr int ID_CATALOG = 1011;
 constexpr int ID_CATALOG_SEARCH = 1012;
 constexpr int ID_CATALOG_LIST = 1013;
 constexpr int ID_CATALOG_DETAILS = 1014;
+constexpr int ID_CATALOG_UPDATE = 1015;
 
 HINSTANCE g_instance = nullptr;
 HWND g_search = nullptr;
@@ -232,6 +234,8 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         make(L"STATIC", L"MOD CATALOG  /  LOCAL INDEX", 0, 16, 14, 300, 24, 0);
         g_catalog_search = make(L"EDIT", L"", WS_BORDER | ES_AUTOHSCROLL,
                                 16, 44, 390, 30, ID_CATALOG_SEARCH);
+        make(L"BUTTON", L"Update online", BS_PUSHBUTTON,
+             420, 44, 150, 30, ID_CATALOG_UPDATE);
         g_catalog_list = make(L"LISTBOX", L"",
             WS_BORDER | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
             16, 88, 390, 330, ID_CATALOG_LIST);
@@ -251,6 +255,17 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         }
         if (LOWORD(wparam) == ID_CATALOG_LIST && HIWORD(wparam) == LBN_SELCHANGE) {
             select_catalog_entry();
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_CATALOG_UPDATE) {
+            if (geode::refresh_remote_catalog("catalog/index.ini")) {
+                refresh_catalog_list();
+                MessageBoxW(window, L"Online catalog metadata updated. No mod files were downloaded.",
+                            L"GMDmode", MB_OK | MB_ICONINFORMATION);
+            } else {
+                MessageBoxW(window, L"Could not update the online catalog. The previous catalog was kept.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
+            }
             return 0;
         }
         return 0;
