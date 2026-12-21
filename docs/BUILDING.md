@@ -36,8 +36,13 @@ The Windows application currently provides:
 - Runtime loaded/not-loaded information in the details panel
 - A refresh button
 - A separate Logs window with in-memory history, a Clear log action, and persistent file output
+- Install from folder and Remove mod actions in the desktop interface
 
 This is an initial native Win32 interface. It is intentionally dependency-free; visual styling may vary slightly with the Windows theme.
+
+## Installing and removing mods
+
+Use **Install from folder** and select an extracted mod folder containing a valid `mod.ini`. GMDmode copies the package into `mods/<mod-id>` and rejects invalid metadata, duplicate IDs, and symbolic links. New installations are always disabled until explicitly enabled. Use **Remove mod** to unload the selected module (when loaded) and remove its managed folder after confirmation. Installation does not download archives from the internet; it currently accepts an already extracted local folder.
 
 ## Application logs
 
