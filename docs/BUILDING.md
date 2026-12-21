@@ -28,7 +28,7 @@ Run the application from the repository root so its relative `mods` directory re
 
 The Windows application currently provides:
 
-- A searchable list of discovered mod catalog entries
+- A searchable list of installed mods
 - Enabled/disabled status labels
 - A details panel with name, ID, version, and description
 - A button that loads a mod's native DLL when enabling it and unloads it when disabling it
@@ -37,8 +37,22 @@ The Windows application currently provides:
 - A refresh button
 - A separate Logs window with in-memory history, a Clear log action, and persistent file output
 - Install from folder and Remove mod actions in the desktop interface
+- A separate Catalog window that reads validated entries from `catalog/index.ini`, supports searching, and shows mod details
 
 This is an initial native Win32 interface. It is intentionally dependency-free; visual styling may vary slightly with the Windows theme.
+
+## Mod catalog
+
+Open **Catalog** in the desktop interface to browse the local catalog index at
+`catalog/index.ini`. The catalog supports multiple `[mod]` entries with
+`id`, `name`, `version`, `author`, and optional `description` fields.
+Entries with invalid IDs, invalid numeric dotted versions, missing required
+fields, or duplicate IDs are ignored.
+
+The current catalog is local and metadata-only. It does not download archives,
+install catalog entries, or execute code. The included `example.hello` item is
+a demonstration entry, not a downloadable release. Remote repositories,
+download verification, and installation from catalog entries are later work.
 
 ## Installing and removing mods
 
