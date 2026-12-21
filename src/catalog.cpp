@@ -42,6 +42,18 @@ bool valid_version(const std::string& version) {
     return digit && dots >= 1;
 }
 
+bool valid_package_metadata(const CatalogEntry& entry) {
+    if (entry.package_url.empty() && entry.sha256.empty()) return true;
+    if (entry.package_url.rfind("https://", 0) != 0 || entry.sha256.size() != 64) {
+        return false;
+    }
+    for (const unsigned char c : entry.sha256) {
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+              (c >= 'A' && c <= 'F'))) return false;
+    }
+    return true;
+}
+
 } // namespace
 
 CatalogManager::CatalogManager(std::filesystem::path index_file)
@@ -59,7 +71,7 @@ std::vector<CatalogEntry> CatalogManager::load() const {
         if (!in_entry) return;
         if (valid_id(current.id) && !current.name.empty() &&
             valid_version(current.version) && !current.author.empty() &&
-            ids.insert(current.id).second) {
+            valid_package_metadata(current) && ids.insert(current.id).second) {
             entries.push_back(current);
         }
         current = {};
@@ -85,6 +97,8 @@ std::vector<CatalogEntry> CatalogManager::load() const {
         else if (key == "version") current.version = value;
         else if (key == "author") current.author = value;
         else if (key == "description") current.description = value;
+        else if (key == "package_url") current.package_url = value;
+        else if (key == "sha256") current.sha256 = value;
     }
     if (!input.bad()) finish_entry();
     return entries;
