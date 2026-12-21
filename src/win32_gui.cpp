@@ -5,6 +5,7 @@
 #endif
 #include <windows.h>
 
+#include "geode/logger.hpp"
 #include "geode/mod_info.hpp"
 #include "geode/mod_manager.hpp"
 #include "geode/native_mod_loader.hpp"
@@ -21,12 +22,17 @@ constexpr int ID_LIST = 1002;
 constexpr int ID_TOGGLE = 1003;
 constexpr int ID_REFRESH = 1004;
 constexpr int ID_DETAILS = 1005;
+constexpr int ID_LOGS = 1006;
+constexpr int ID_LOG_CLEAR = 1007;
+constexpr int ID_LOG_VIEW = 1008;
 
 HINSTANCE g_instance = nullptr;
 HWND g_search = nullptr;
 HWND g_list = nullptr;
 HWND g_toggle = nullptr;
 HWND g_details = nullptr;
+HWND g_log_window = nullptr;
+HWND g_log_view = nullptr;
 HFONT g_font = nullptr;
 HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
@@ -66,8 +72,7 @@ void set_details(const geode::ModInfo* mod) {
         L"\r\nVersion: " + widen(mod->version) +
         L"\r\nStatus: " + (mod->enabled ? L"Enabled" : L"Disabled") +
         L"\r\n\r\n" + widen(mod->description) +
-        L"\r\nRuntime: " + (g_loader.is_loaded(mod->id) ? L"Loaded" : L"Not loaded") +
-        L"\r\n\r\n" + widen(mod->description);
+        L"\r\nRuntime: " + (g_loader.is_loaded(mod->id) ? L"Loaded" : L"Not loaded") +;
     SetWindowTextW(g_details, details.c_str());
     SetWindowTextW(g_toggle, mod->enabled ? L"Disable mod" : L"Enable mod");
     EnableWindow(g_toggle, TRUE);
@@ -154,8 +159,80 @@ void create_controls(HWND window) {
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 480, 405, 165, 38, ID_TOGGLE);
     make_control(0, L"BUTTON", L"Refresh",
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 24, 480, 110, 34, ID_REFRESH);
+    make_control(0, L"BUTTON", L"Logs",
+        WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 150, 480, 110, 34, ID_LOGS);
     make_control(0, L"STATIC", L"Native DLL modules run with the same permissions as GMDmode. Use trusted mods only.",
         WS_CHILD | WS_VISIBLE, 24, 535, 650, 24, 0);
+}
+
+
+void refresh_log_view() {
+    if (!g_log_view || !IsWindow(g_log_view)) return;
+    const auto lines = geode::Logger::entries();
+    std::wstring text;
+    for (const auto& line : lines) {
+        text += widen(line);
+        text += L"\r\n";
+    }
+    SetWindowTextW(g_log_view, text.c_str());
+    SendMessageW(g_log_view, EM_SETSEL, static_cast<WPARAM>(-1), static_cast<LPARAM>(-1));
+    SendMessageW(g_log_view, EM_SCROLLCARET, 0, 0);
+}
+
+LRESULT CALLBACK logs_window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    switch (message) {
+    case WM_CREATE:
+        g_log_view = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+            WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY |
+            ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_HSCROLL,
+            12, 12, 710, 370, window,
+            reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LOG_VIEW)),
+            g_instance, nullptr);
+        SendMessageW(g_log_view, WM_SETFONT, reinterpret_cast<WPARAM>(g_font), TRUE);
+        {
+            HWND clear_button = CreateWindowExW(0, L"BUTTON", L"Clear log",
+                WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+                12, 392, 110, 32, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LOG_CLEAR)),
+                g_instance, nullptr);
+            SendMessageW(clear_button, WM_SETFONT, reinterpret_cast<WPARAM>(g_font), TRUE);
+        }
+        refresh_log_view();
+        return 0;
+    case WM_SIZE:
+        if (g_log_view) {
+            const int width = LOWORD(lparam);
+            const int height = HIWORD(lparam);
+            MoveWindow(g_log_view, 12, 12, width - 24, height - 64, TRUE);
+            HWND clear_button = GetDlgItem(window, ID_LOG_CLEAR);
+            if (clear_button) MoveWindow(clear_button, 12, height - 44, 110, 32, TRUE);
+        }
+        return 0;
+    case WM_COMMAND:
+        if (LOWORD(wparam) == ID_LOG_CLEAR) {
+            if (!geode::Logger::clear()) {
+                MessageBoxW(window, L"Could not clear the log file.", L"GMDmode",
+                            MB_OK | MB_ICONWARNING);
+            }
+            refresh_log_view();
+            return 0;
+        }
+        return 0;
+    case WM_CTLCOLOREDIT: {
+        HDC dc = reinterpret_cast<HDC>(wparam);
+        SetTextColor(dc, RGB(225, 228, 235));
+        SetBkColor(dc, RGB(29, 32, 39));
+        return reinterpret_cast<LRESULT>(g_background);
+    }
+    case WM_CLOSE:
+        DestroyWindow(window);
+        return 0;
+    case WM_DESTROY:
+        g_log_window = nullptr;
+        g_log_view = nullptr;
+        return 0;
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
 }
 
 LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -175,6 +252,20 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         }
         if (LOWORD(wparam) == ID_REFRESH) {
             refresh_list();
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_LOGS) {
+            if (!g_log_window || !IsWindow(g_log_window)) {
+                g_log_window = CreateWindowExW(WS_EX_TOOLWINDOW, L"GMDmodeLogsWindow",
+                    L"GMDmode — Logs", WS_OVERLAPPEDWINDOW,
+                    CW_USEDEFAULT, CW_USEDEFAULT, 760, 480, window, nullptr,
+                    g_instance, nullptr);
+            }
+            if (g_log_window) {
+                ShowWindow(g_log_window, SW_SHOW);
+                SetForegroundWindow(g_log_window);
+                refresh_log_view();
+            }
             return 0;
         }
         if (LOWORD(wparam) == ID_TOGGLE) {
@@ -227,6 +318,8 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         return reinterpret_cast<LRESULT>(g_background);
     }
     case WM_DESTROY:
+        geode::Logger::write(geode::LogLevel::info, "GMDmode is shutting down.");
+        if (g_log_window && IsWindow(g_log_window)) DestroyWindow(g_log_window);
         if (g_font) DeleteObject(g_font);
         g_loader.unload_all();
         if (g_background) DeleteObject(g_background);
@@ -240,7 +333,21 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     g_instance = instance;
+    if (!geode::Logger::set_file("logs/gmdmode.log")) {
+        MessageBoxW(nullptr, L"Could not open logs/gmdmode.log. Logging will remain in memory only.",
+                    L"GMDmode", MB_OK | MB_ICONWARNING);
+    }
+    geode::Logger::write(geode::LogLevel::info, "GMDmode started.");
     g_background = CreateSolidBrush(RGB(29, 32, 39));
+
+    const wchar_t logs_class_name[] = L"GMDmodeLogsWindow";
+    WNDCLASSW logs_class{};
+    logs_class.lpfnWndProc = logs_window_proc;
+    logs_class.hInstance = instance;
+    logs_class.lpszClassName = logs_class_name;
+    logs_class.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
+    logs_class.hbrBackground = g_background;
+    if (!RegisterClassW(&logs_class)) return 1;
 
     const wchar_t class_name[] = L"GeodeManagerWindow";
     WNDCLASSW window_class{};
