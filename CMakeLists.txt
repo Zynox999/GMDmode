@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(Geode
+    VERSION 0.1.0
+    DESCRIPTION "A custom Geometry Dash mod loader project for Windows"
+    LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_executable(geode
+    src/main.cpp
+)
+
+target_include_directories(geode PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+if(MSVC)
+    target_compile_options(geode PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(geode PRIVATE -Wall -Wextra -Wpedantic)
+endif()
