@@ -10,18 +10,22 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+set(GEODE_COMMON_SOURCES
+    src/logger.cpp
+    src/mod_manager.cpp
+    src/native_mod_loader.cpp
+)
+
 if(WIN32)
     add_executable(geode WIN32
         src/win32_gui.cpp
-        src/logger.cpp
-        src/mod_manager.cpp
+        ${GEODE_COMMON_SOURCES}
     )
     target_link_libraries(geode PRIVATE comctl32)
 else()
     add_executable(geode
         src/main.cpp
-        src/logger.cpp
-        src/mod_manager.cpp
+        ${GEODE_COMMON_SOURCES}
     )
 endif()
 
@@ -40,8 +44,7 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(geode_tests
         tests/mod_manager_tests.cpp
-        src/logger.cpp
-        src/mod_manager.cpp
+        ${GEODE_COMMON_SOURCES}
     )
 
     target_include_directories(geode_tests PRIVATE
