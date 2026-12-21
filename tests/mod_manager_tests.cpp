@@ -45,6 +45,12 @@ void test_sha256_file(const std::filesystem::path& root) {
             "SHA-256 should match the standard empty-file test vector.");
     require(!geode::sha256_file(root / "missing.bin", digest), "Missing files must fail hashing.");
     require(digest.empty(), "Failed hashing must clear the output digest.");
+    require(geode::is_allowed_package_url("https://github.com/example/mod.zip"), "GitHub HTTPS package URL should be allowed.");
+    require(geode::is_allowed_package_url("https://objects.githubusercontent.com/file.zip"), "GitHub asset host should be allowed.");
+    require(!geode::is_allowed_package_url("http://github.com/file.zip"), "HTTP package URLs must be rejected.");
+    require(!geode::is_allowed_package_url("https://github.com.evil.test/file.zip"), "Lookalike hosts must be rejected.");
+    require(!geode::is_allowed_package_url("https://user@github.com/file.zip"), "URLs with user info must be rejected.");
+    require(!geode::is_allowed_package_url("https://github.com:444/file.zip"), "Nonstandard HTTPS ports must be rejected.");
 }
 
 void test_catalog_loading(const std::filesystem::path& root) {
