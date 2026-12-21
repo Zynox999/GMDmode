@@ -19,6 +19,13 @@ void write_file(const std::filesystem::path& path, const std::string& content) {
     output << content;
 }
 
+std::string read_file(const std::filesystem::path& path) {
+    std::ifstream input(path);
+    if (!input) throw std::runtime_error("Could not read test manifest.");
+    return std::string(std::istreambuf_iterator<char>(input),
+                       std::istreambuf_iterator<char>());
+}
+
 void test_discovery_and_metadata(const std::filesystem::path& root) {
     const auto mod_dir = root / "example";
     write_file(mod_dir / "mod.ini",
@@ -42,20 +49,31 @@ void test_discovery_and_metadata(const std::filesystem::path& root) {
 
 void test_enable_and_disable(const std::filesystem::path& root) {
     const auto mod_dir = root / "toggle";
-    write_file(mod_dir / "mod.ini",
+    const auto manifest = mod_dir / "mod.ini";
+    write_file(manifest,
+        "# Keep this comment\n"
         "id=example.toggle\n"
         "name=Toggle Mod\n"
-        "version=1.0.0\n"
-        "enabled=false\n");
+        "version=1.0.0\n");
 
     geode::ModManager manager(root);
     require(manager.set_enabled("example.toggle", true), "Enabling the mod should succeed.");
     auto mods = manager.discover();
     require(mods.size() == 1 && mods[0].enabled, "Enabled state should be saved.");
 
+    auto contents = read_file(manifest);
+    require(contents.find("# Keep this comment") != std::string::npos,
+            "Updating metadata should preserve comments.");
+    require(contents.find("enabled=true") != std::string::npos,
+            "The enabled flag should be appended when missing.");
+    require(!std::filesystem::exists(manifest.string() + ".tmp"),
+            "Temporary file should be cleaned up after replacement.");
+
     require(manager.set_enabled("example.toggle", false), "Disabling the mod should succeed.");
     mods = manager.discover();
     require(mods.size() == 1 && !mods[0].enabled, "Disabled state should be saved.");
+    require(read_file(manifest).find("enabled=false") != std::string::npos,
+            "The disabled flag should be persisted.");
 }
 
 void test_missing_and_invalid_mods(const std::filesystem::path& root) {
