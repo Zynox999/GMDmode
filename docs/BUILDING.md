@@ -6,14 +6,17 @@
 - CMake 3.20 or newer
 - A C++17 compiler (Visual Studio 2022 Build Tools with the Desktop development with C++ workload is recommended)
 
-## Build
+## Build and test
 
 Open a terminal in the repository root and run:
 
 ```powershell
 cmake -S . -B build
 cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
+
+CTest runs the automated ModManager checks. GitHub Actions also builds and tests the project on Windows and Ubuntu when changes are pushed.
 
 ## Run
 
@@ -45,6 +48,10 @@ enabled=false
 ```
 
 The ID should be unique across the catalog.
+
+## Metadata update safety
+
+When the enable/disable command changes a manifest, Geode writes the updated content to a temporary sibling file first. It replaces the original only after the temporary write succeeds. If writing or replacement fails, the original manifest is not intentionally truncated, and the temporary file is cleaned up when possible.
 
 ## Current limitations
 
