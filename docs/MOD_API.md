@@ -1,12 +1,11 @@
 # Native Mod API (v1)
 
-GMDmode currently reads mod metadata and manages enabled states. It does **not**
-load native code yet. This document defines the first host/mod boundary before
-a dynamic library loader is implemented.
+GMDmode includes an initial Windows DLL loader. It is a development foundation,
+not yet a Geometry Dash integration or a security sandbox.
 
-## Planned package layout
+## Package layout
 
-Each mod will have its own directory:
+Each native mod uses this layout:
 
 ```text
 mods/
@@ -16,45 +15,48 @@ mods/
       example.hello.dll
 ```
 
-The exact binary location and platform-specific extension will be finalized
-when the native loader is implemented.
+The DLL filename must match the mod ID. Only enabled mods may be loaded.
 
 ## Entry point
 
-A native module exports one function:
+A native module exports:
 
 ```cpp
 extern "C" GEODE_MOD_EXPORT
 const geode::mod_api::Module* geode_mod_init();
 ```
 
-The entry point returns a pointer to a static `Module` structure. The structure
-contains its size and callbacks for loading and unloading.
+The entry point returns a pointer to a static `Module` structure. Its
+`struct_size` must be at least `sizeof(geode::mod_api::Module)`, and both
+callbacks must be present.
 
 ## Host API
 
-The host passes a `Host` structure to `on_load`. Version 1 exposes:
-- `api_version`: the host API version.
-- `log`: a host-provided logging callback.
+The host passes a `Host` structure to `on_load`. Version 1 exposes the API
+version and a logging callback. A module should reject unsupported API versions.
 
-A module must check the API version and return `false` if it cannot work with
-the supplied version.
+## Loader behavior
 
-## ABI and safety rules
+- Loads `mods/<id>/bin/<id>.dll` on Windows.
+- Resolves the exported `geode_mod_init` function.
+- Validates the returned structure and required callbacks.
+- Calls `on_load`; if it fails, the DLL is immediately released.
+- Calls `on_unload` before releasing a loaded DLL.
+- Uses restricted Windows DLL dependency search flags.
 
-- The boundary uses plain C-compatible data, pointers, fixed-width integers,
-  and function pointers.
+## ABI and trust
+
 - Do not pass STL containers, `std::string`, C++ classes, or exceptions across
-  the boundary.
-- A module must not let a C++ exception escape an exported function or callback.
-- The host must validate the returned pointer, structure size, metadata, and
-  callbacks before calling them.
-- Native modules execute code with the same permissions as GMDmode. Only load
-  modules the user trusts.
-- Unloading is only safe after the host has stopped all callbacks and threads
-  owned by that module.
+  the host/module boundary.
+- Do not allow exceptions to escape exported functions or callbacks.
+- Native modules execute with the same permissions as GMDmode. They are not
+  sandboxed. Only load DLLs from sources you trust.
+- Unloading is safe only after the module has stopped its own threads and
+  callbacks. The current loader does not yet manage module-owned threads.
 
-## Current status
+## Current limitations
 
-This is an API contract only. The dynamic library loader, dependency handling,
-game integration, and actual mod execution are not implemented yet.
+The loader is an initial Windows-only implementation. It is not yet connected
+to the GUI's Enable/Disable button, does not automatically load every enabled
+mod at startup, and does not integrate with Geometry Dash. Those are later
+steps after a dedicated test DLL verifies the loader lifecycle.
