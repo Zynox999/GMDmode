@@ -60,3 +60,21 @@ The loader is an initial Windows-only implementation. It is not yet connected
 to the GUI's Enable/Disable button, does not automatically load every enabled
 mod at startup, and does not integrate with Geometry Dash. Those are later
 steps after a dedicated test DLL verifies the loader lifecycle.
+
+## Native loader test
+
+On Windows, the CMake test build also compiles a small module named
+`example.hello.dll`. The test copies it into a temporary mod directory,
+loads it through `NativeModLoader`, checks its registered state, and unloads it.
+The module writes a message through the host logging callback when loaded.
+
+Run the test suite with:
+
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The native DLL lifecycle test runs on Windows. Other platforms continue to run
+the portable mod-manager tests; native DLL loading is Windows-only at this stage.
