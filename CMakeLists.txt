@@ -12,6 +12,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(geode
     src/main.cpp
+    src/logger.cpp
+    src/mod_manager.cpp
 )
 
 target_include_directories(geode PRIVATE
