@@ -72,7 +72,7 @@ void set_details(const geode::ModInfo* mod) {
         L"\r\nVersion: " + widen(mod->version) +
         L"\r\nStatus: " + (mod->enabled ? L"Enabled" : L"Disabled") +
         L"\r\n\r\n" + widen(mod->description) +
-        L"\r\nRuntime: " + (g_loader.is_loaded(mod->id) ? L"Loaded" : L"Not loaded") +;
+        L"\r\nRuntime: " + (g_loader.is_loaded(mod->id) ? L"Loaded" : L"Not loaded");
     SetWindowTextW(g_details, details.c_str());
     SetWindowTextW(g_toggle, mod->enabled ? L"Disable mod" : L"Enable mod");
     EnableWindow(g_toggle, TRUE);
