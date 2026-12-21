@@ -1,5 +1,7 @@
 #include "geode/package_integrity.hpp"
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -9,11 +11,30 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <winhttp.h>
 #include <bcrypt.h>
 #else
 #include <openssl/evp.h>
 #endif
 namespace geode {
+bool is_allowed_package_url(const std::string& url) {
+    constexpr const char* prefix = "https://";
+    if (url.size() <= 8 || url.compare(0, 8, prefix) != 0) return false;
+    const auto end = url.find_first_of("/?#", 8);
+    const auto authority = url.substr(8, end == std::string::npos ? std::string::npos : end - 8);
+    if (authority.empty() || authority.find('@') != std::string::npos) return false;
+    std::string host = authority;
+    const auto colon = host.find(':');
+    if (colon != std::string::npos) {
+        if (host.substr(colon) != ":443") return false;
+        host.resize(colon);
+    }
+    std::transform(host.begin(), host.end(), host.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return host == "github.com" || host == "objects.githubusercontent.com" ||
+           host == "release-assets.githubusercontent.com";
+}
+
 bool sha256_file(const std::filesystem::path& file, std::string& digest) {
     digest.clear();
     std::ifstream input(file, std::ios::binary);
@@ -36,8 +57,7 @@ bool sha256_file(const std::filesystem::path& file, std::string& digest) {
     while (ok && input) {
         input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
         const auto count = input.gcount();
-        if (count > 0) ok = BCryptHashData(hash, reinterpret_cast<PUCHAR>(buffer.data()),
-                                            static_cast<ULONG>(count), 0) >= 0;
+        if (count > 0) ok = BCryptHashData(hash, reinterpret_cast<PUCHAR>(buffer.data()), static_cast<ULONG>(count), 0) >= 0;
     }
     ok = ok && input.eof();
     if (ok) ok = BCryptFinishHash(hash, bytes.data(), static_cast<ULONG>(bytes.size()), 0) >= 0;
@@ -69,6 +89,100 @@ bool sha256_file(const std::filesystem::path& file, std::string& digest) {
     for (const auto byte : bytes) output << std::setw(2) << static_cast<unsigned int>(byte);
     digest = output.str();
     return true;
+#endif
+}
+
+bool download_package_https(const std::string& url, const std::filesystem::path& destination,
+                            std::uint64_t max_bytes) {
+    if (!is_allowed_package_url(url) || max_bytes == 0) return false;
+#ifdef _WIN32
+    if (url.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~:/?#[]@!$&'()*+,;=%") != std::string::npos)
+        return false;
+    const std::wstring wide_url(url.begin(), url.end());
+    URL_COMPONENTS parts{};
+    parts.dwStructSize = sizeof(parts);
+    parts.dwSchemeLength = static_cast<DWORD>(-1);
+    parts.dwHostNameLength = static_cast<DWORD>(-1);
+    parts.dwUrlPathLength = static_cast<DWORD>(-1);
+    parts.dwExtraInfoLength = static_cast<DWORD>(-1);
+    if (!WinHttpCrackUrl(wide_url.c_str(), static_cast<DWORD>(wide_url.size()), 0, &parts) ||
+        parts.nScheme != INTERNET_SCHEME_HTTPS || parts.nPort != INTERNET_DEFAULT_HTTPS_PORT)
+        return false;
+    std::wstring path(parts.lpszUrlPath, parts.dwUrlPathLength);
+    if (parts.dwExtraInfoLength) path.append(parts.lpszExtraInfo, parts.dwExtraInfoLength);
+    if (path.empty()) path = L"/";
+
+    HINTERNET session = WinHttpOpen(L"GMDmode/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!session) return false;
+    WinHttpSetTimeouts(session, 15000, 15000, 15000, 30000);
+    HINTERNET connection = WinHttpConnect(session, parts.lpszHostName, parts.nPort, 0);
+    HINTERNET request = connection ? WinHttpOpenRequest(connection, L"GET", path.c_str(),
+        nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
+    bool ok = request != nullptr;
+    if (ok) {
+        DWORD redirect_policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+        ok = WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY,
+                              &redirect_policy, sizeof(redirect_policy)) != 0;
+    }
+    if (ok) ok = WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
+        WINHTTP_NO_REQUEST_DATA, 0, 0, 0) && WinHttpReceiveResponse(request, nullptr);
+    DWORD status = 0, status_size = sizeof(status);
+    if (ok) ok = WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+        WINHTTP_HEADER_NAME_BY_INDEX, &status, &status_size, WINHTTP_NO_HEADER_INDEX) && status == 200;
+
+    std::error_code error;
+    const auto parent = destination.parent_path();
+    if (ok && !parent.empty()) std::filesystem::create_directories(parent, error);
+    if (error) ok = false;
+    auto temporary = destination;
+    temporary += ".part";
+    if (ok) {
+        std::filesystem::remove(temporary, error);
+        error.clear();
+    }
+    std::ofstream output;
+    if (ok) {
+        output.open(temporary, std::ios::binary | std::ios::trunc);
+        ok = static_cast<bool>(output);
+    }
+    std::uint64_t total = 0;
+    while (ok) {
+        DWORD available = 0;
+        if (!WinHttpQueryDataAvailable(request, &available)) { ok = false; break; }
+        if (available == 0) break;
+        if (static_cast<std::uint64_t>(available) > max_bytes - total) { ok = false; break; }
+        std::vector<char> chunk(available);
+        DWORD received = 0;
+        if (!WinHttpReadData(request, chunk.data(), available, &received) || received == 0) {
+            ok = false; break;
+        }
+        output.write(chunk.data(), static_cast<std::streamsize>(received));
+        if (!output) { ok = false; break; }
+        total += received;
+    }
+    if (output.is_open()) {
+        output.flush();
+        if (!output) ok = false;
+        output.close();
+    }
+    if (request) WinHttpCloseHandle(request);
+    if (connection) WinHttpCloseHandle(connection);
+    WinHttpCloseHandle(session);
+    if (!ok || total == 0) {
+        std::filesystem::remove(temporary, error);
+        return false;
+    }
+    if (!MoveFileExW(temporary.c_str(), destination.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        std::filesystem::remove(temporary, error);
+        return false;
+    }
+    return true;
+#else
+    (void)destination;
+    (void)max_bytes;
+    return false;
 #endif
 }
 } // namespace geode
