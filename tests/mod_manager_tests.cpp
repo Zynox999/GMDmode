@@ -98,6 +98,41 @@ void test_enable_and_disable(const std::filesystem::path& root) {
             "The disabled flag should be persisted.");
 }
 
+
+void test_install_and_remove(const std::filesystem::path& root) {
+    const auto source = root / "package";
+    const auto managed = root / "managed-mods";
+    write_file(source / "mod.ini",
+        "id=sample.installed\n"
+        "name=Installed Mod\n"
+        "version=2.1.0\n"
+        "enabled=true\n");
+    write_file(source / "assets" / "readme.txt", "package content");
+
+    geode::ModManager manager(managed);
+    require(manager.install_from_directory(source),
+            "A valid mod package should install.");
+    auto mods = manager.discover();
+    require(mods.size() == 1 && mods[0].id == "sample.installed",
+            "Installed mod should appear in discovery.");
+    require(!mods[0].enabled,
+            "Newly installed mods must be disabled by default.");
+    require(read_file(managed / "sample.installed" / "assets" / "readme.txt") ==
+                "package content",
+            "Nested package files should be copied.");
+
+    require(!manager.install_from_directory(source),
+            "Installing a duplicate mod ID must be rejected.");
+    require(manager.remove_mod("sample.installed"),
+            "An installed mod should be removable.");
+    require(manager.discover().empty(),
+            "Removed mod should no longer appear in discovery.");
+    require(!std::filesystem::exists(managed / "sample.installed"),
+            "Removed mod directory should no longer exist.");
+    require(!manager.remove_mod("sample.installed"),
+            "Removing an unknown mod should fail.");
+}
+
 void test_invalid_ids_versions_and_duplicates(const std::filesystem::path& root) {
     write_file(root / "valid" / "mod.ini",
         "id=sample.valid_mod\nname=Valid Mod\nversion=1.2.3\n");
@@ -171,6 +206,7 @@ int main(int argc, char** argv) {
         test_logging(root / "logger");
         test_discovery_and_metadata(root / "discovery");
         test_enable_and_disable(root / "toggle");
+        test_install_and_remove(root / "install-remove");
         test_invalid_ids_versions_and_duplicates(root / "validation");
         test_missing_and_incomplete_mods(root / "invalid");
 #ifdef _WIN32
