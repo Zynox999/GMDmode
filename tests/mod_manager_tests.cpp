@@ -39,10 +39,21 @@ void test_sha256_file(const std::filesystem::path& root) {
     require(geode::sha256_file(file, digest), "SHA-256 should hash a readable file.");
     require(digest == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
             "SHA-256 should match the standard abc test vector.");
+    require(geode::verify_sha256_file(file,
+                "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"),
+            "SHA-256 verification should accept uppercase expected digests.");
+    require(!geode::verify_sha256_file(file,
+                "0000000000000000000000000000000000000000000000000000000000000000"),
+            "SHA-256 verification should reject a mismatched digest.");
+    require(!geode::verify_sha256_file(file, "not-a-digest"),
+            "SHA-256 verification should reject malformed digests.");
     write_file(file, "");
     require(geode::sha256_file(file, digest), "SHA-256 should hash an empty file.");
     require(digest == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
             "SHA-256 should match the standard empty-file test vector.");
+    require(geode::verify_sha256_file(file,
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+            "SHA-256 verification should accept the empty-file test vector.");
     require(!geode::sha256_file(root / "missing.bin", digest), "Missing files must fail hashing.");
     require(digest.empty(), "Failed hashing must clear the output digest.");
     require(geode::is_allowed_package_url("https://github.com/example/mod.zip"), "GitHub HTTPS package URL should be allowed.");
