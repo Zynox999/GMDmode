@@ -4,21 +4,18 @@ A custom Geometry Dash mod-loader project for Windows, written in C++17.
 
 ## Current status
 
-The repository currently contains an early development shell and a metadata manager:
+The project currently contains an early development shell and a metadata manager:
 
+- Native Windows desktop interface with a searchable mod list
+- Mod details and enable/disable controls
 - CMake-based C++17 project
-- Console logger
-- Mod metadata model and catalog discovery
-- Validation of mod IDs and numeric dotted versions
-- Duplicate mod ID detection
-- CLI commands to list, inspect, enable, and disable catalog entries
+- Console interface retained on non-Windows platforms
+- Mod metadata validation and duplicate ID detection
 - Safer metadata updates using a temporary file and replacement
 - Automated ModManager tests with CTest
 - GitHub Actions build and test workflow
 
-**Important:** this is not yet a working Geometry Dash mod loader. Enabling a mod currently
-only changes the `enabled` value in its `mod.ini` file. The program does not load DLLs,
-execute mod code, or integrate with Geometry Dash.
+**Important:** this is not yet a working Geometry Dash mod loader. The Windows interface can browse catalog entries and change the `enabled` value in each `mod.ini` file. It does not load DLLs, execute mod code, or integrate with Geometry Dash.
 
 ## Build on Windows
 
@@ -35,17 +32,24 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-Run the commands from the repository root so the program can find the `mods` directory:
+Launch the desktop manager:
 
 ```powershell
-.\build\Release\geode.exe list
-.\build\Release\geode.exe info example.hello
-.\build\Release\geode.exe enable example.hello
-.\build\Release\geode.exe disable example.hello
-.\build\Release\geode.exe help
+.\build\Release\geode.exe
 ```
 
-See [docs/BUILDING.md](docs/BUILDING.md) for details.
+Run it from the repository root so the program can find the `mods` directory.
+
+## Build on Linux
+
+Linux currently builds the command-line catalog tool:
+
+```bash
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+./build/geode list
+```
 
 ## Mod metadata
 
@@ -64,7 +68,7 @@ Validation rules:
 - IDs must contain at least one dot and use only letters, numbers, dots, underscores, and hyphens.
 - IDs cannot start or end with a dot or contain consecutive dots.
 - Versions must contain at least two numeric components separated by dots, for example `1.0` or `1.2.3`.
-- IDs must be unique. If duplicates are found, only the first one encountered is kept and the others are skipped with a warning.
+- IDs must be unique. Duplicate entries are skipped with a warning.
 
 The `enabled` field is a catalog flag only at this stage.
 
