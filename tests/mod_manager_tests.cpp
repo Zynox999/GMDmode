@@ -1,3 +1,4 @@
+#include "geode/catalog.hpp"
 #include "geode/logger.hpp"
 #include "geode/mod_manager.hpp"
 #include "geode/native_mod_loader.hpp"
@@ -26,6 +27,42 @@ std::string read_file(const std::filesystem::path& path) {
     if (!input) throw std::runtime_error("Could not read test manifest.");
     return std::string(std::istreambuf_iterator<char>(input),
                        std::istreambuf_iterator<char>());
+}
+
+
+void test_catalog_loading(const std::filesystem::path& root) {
+    const auto index = root / "catalog" / "index.ini";
+    write_file(index,
+        "# Local catalog test\\n"
+        "[mod]\\n"
+        "id=sample.first\\n"
+        "name=First Entry\\n"
+        "version=1.2.0\\n"
+        "author=Test Author\\n"
+        "description=First description\\n"
+        "[mod]\\n"
+        "id=sample.first\\n"
+        "name=Duplicate ID\\n"
+        "version=2.0.0\\n"
+        "author=Test Author\\n"
+        "[mod]\\n"
+        "id=bad..identifier\\n"
+        "name=Invalid ID\\n"
+        "version=1.0.0\\n"
+        "author=Test Author\\n"
+        "[mod]\\n"
+        "id=sample.second\\n"
+        "name=Second Entry\\n"
+        "version=not-a-version\\n"
+        "author=Test Author\\n");
+
+    geode::CatalogManager catalog(index);
+    const auto entries = catalog.load();
+    require(entries.size() == 1, "Catalog should reject invalid and duplicate entries.");
+    require(entries[0].id == "sample.first", "Catalog should retain the valid entry.");
+    require(entries[0].author == "Test Author", "Catalog should parse the author.");
+    require(entries[0].description == "First description",
+            "Catalog should parse the description.");
 }
 
 void test_logging(const std::filesystem::path& root) {
@@ -203,6 +240,7 @@ int main(int argc, char** argv) {
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
 
+        test_catalog_loading(root / "catalog-tests");
         test_logging(root / "logger");
         test_discovery_and_metadata(root / "discovery");
         test_enable_and_disable(root / "toggle");
