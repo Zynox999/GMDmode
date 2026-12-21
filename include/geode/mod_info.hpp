@@ -10,6 +10,7 @@ struct ModInfo {
     std::string version;
     std::string description;
     std::string directory;
+    bool enabled{false};
 };
 
 } // namespace geode
