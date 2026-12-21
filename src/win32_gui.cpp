@@ -4,6 +4,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shobjidl.h>
 
 #include "geode/logger.hpp"
 #include "geode/mod_info.hpp"
@@ -25,6 +26,8 @@ constexpr int ID_DETAILS = 1005;
 constexpr int ID_LOGS = 1006;
 constexpr int ID_LOG_CLEAR = 1007;
 constexpr int ID_LOG_VIEW = 1008;
+constexpr int ID_INSTALL = 1009;
+constexpr int ID_REMOVE = 1010;
 
 HINSTANCE g_instance = nullptr;
 HWND g_search = nullptr;
@@ -122,6 +125,38 @@ void select_current() {
     set_details(&g_visible_mods[static_cast<std::size_t>(selected)]);
 }
 
+
+std::wstring choose_mod_folder(HWND owner) {
+    IFileDialog* dialog = nullptr;
+    const HRESULT create_result = CoCreateInstance(
+        CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&dialog));
+    if (FAILED(create_result) || !dialog) return {};
+
+    DWORD options = 0;
+    HRESULT result = dialog->GetOptions(&options);
+    if (SUCCEEDED(result)) {
+        result = dialog->SetOptions(options | FOS_PICKFOLDERS |
+                                    FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+    }
+    if (SUCCEEDED(result)) result = dialog->Show(owner);
+
+    std::wstring selected;
+    if (SUCCEEDED(result)) {
+        IShellItem* item = nullptr;
+        if (SUCCEEDED(dialog->GetResult(&item)) && item) {
+            PWSTR path = nullptr;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
+                selected = path;
+                CoTaskMemFree(path);
+            }
+            item->Release();
+        }
+    }
+    dialog->Release();
+    return selected;
+}
+
 void create_controls(HWND window) {
     g_font = CreateFontW(-16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                          DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
@@ -161,6 +196,10 @@ void create_controls(HWND window) {
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 24, 480, 110, 34, ID_REFRESH);
     make_control(0, L"BUTTON", L"Logs",
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 150, 480, 110, 34, ID_LOGS);
+    make_control(0, L"BUTTON", L"Install from folder",
+        WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 480, 455, 165, 34, ID_INSTALL);
+    make_control(0, L"BUTTON", L"Remove mod",
+        WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 660, 455, 165, 34, ID_REMOVE);
     make_control(0, L"STATIC", L"Native DLL modules run with the same permissions as GMDmode. Use trusted mods only.",
         WS_CHILD | WS_VISIBLE, 24, 535, 650, 24, 0);
 }
@@ -254,6 +293,50 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             refresh_list();
             return 0;
         }
+        if (LOWORD(wparam) == ID_INSTALL) {
+            const std::wstring folder = choose_mod_folder(window);
+            if (folder.empty()) return 0;
+            if (!g_manager.install_from_directory(std::filesystem::path(folder))) {
+                MessageBoxW(window,
+                    L"Installation failed. Check that the selected folder contains a valid mod.ini "
+                    L"and that a mod with the same ID is not already installed.",
+                    L"GMDmode", MB_OK | MB_ICONWARNING);
+            } else {
+                refresh_list();
+                MessageBoxW(window, L"Mod installed successfully. It remains disabled until you enable it.",
+                            L"GMDmode", MB_OK | MB_ICONINFORMATION);
+            }
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_REMOVE) {
+            const LRESULT selected = SendMessageW(g_list, LB_GETCURSEL, 0, 0);
+            if (selected == LB_ERR ||
+                static_cast<std::size_t>(selected) >= g_visible_mods.size()) {
+                MessageBoxW(window, L"Select a mod first.", L"GMDmode",
+                            MB_OK | MB_ICONINFORMATION);
+                return 0;
+            }
+            const auto mod = g_visible_mods[static_cast<std::size_t>(selected)];
+            const int answer = MessageBoxW(window,
+                (L"Remove " + widen(mod.name) + L" permanently from the mods folder?").c_str(),
+                L"Confirm mod removal", MB_YESNO | MB_ICONWARNING);
+            if (answer != IDYES) return 0;
+
+            if (g_loader.is_loaded(mod.id) && !g_loader.unload(mod.id)) {
+                MessageBoxW(window, L"The mod could not be unloaded, so it was not removed.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
+                return 0;
+            }
+            if (!g_manager.remove_mod(mod.id)) {
+                MessageBoxW(window, L"Could not remove the mod folder.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
+            } else {
+                refresh_list();
+                MessageBoxW(window, L"Mod removed.", L"GMDmode",
+                            MB_OK | MB_ICONINFORMATION);
+            }
+            return 0;
+        }
         if (LOWORD(wparam) == ID_LOGS) {
             if (!g_log_window || !IsWindow(g_log_window)) {
                 g_log_window = CreateWindowExW(WS_EX_TOOLWINDOW, L"GMDmodeLogsWindow",
@@ -333,6 +416,8 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     g_instance = instance;
+    const HRESULT com_result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    const bool com_initialized = SUCCEEDED(com_result);
     if (!geode::Logger::set_file("logs/gmdmode.log")) {
         MessageBoxW(nullptr, L"Could not open logs/gmdmode.log. Logging will remain in memory only.",
                     L"GMDmode", MB_OK | MB_ICONWARNING);
@@ -347,7 +432,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     logs_class.lpszClassName = logs_class_name;
     logs_class.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
     logs_class.hbrBackground = g_background;
-    if (!RegisterClassW(&logs_class)) return 1;
+    if (!RegisterClassW(&logs_class)) {
+        if (com_initialized) CoUninitialize();
+        return 1;
+    }
 
     const wchar_t class_name[] = L"GeodeManagerWindow";
     WNDCLASSW window_class{};
@@ -357,12 +445,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     window_class.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
     window_class.hbrBackground = g_background;
     window_class.hIcon = LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
-    if (!RegisterClassW(&window_class)) return 1;
+    if (!RegisterClassW(&window_class)) {
+        if (com_initialized) CoUninitialize();
+        return 1;
+    }
 
     HWND window = CreateWindowExW(0, class_name, L"GMDmode — Mod Manager",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 880, 640,
         nullptr, nullptr, instance, nullptr);
-    if (!window) return 1;
+    if (!window) {
+        if (com_initialized) CoUninitialize();
+        return 1;
+    }
 
     ShowWindow(window, show_command);
     UpdateWindow(window);
@@ -372,6 +466,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
+    if (com_initialized) CoUninitialize();
     return static_cast<int>(message.wParam);
 }
 
