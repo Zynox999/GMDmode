@@ -328,7 +328,8 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                 return 0;
             }
             if (!g_manager.remove_mod(mod.id)) {
-                MessageBoxW(window, L"Could not remove the mod folder.",
+                if (mod.enabled) (void)g_loader.load(mod);
+                MessageBoxW(window, L"Could not remove the mod folder. The mod's previous runtime state was restored when possible.",
                             L"GMDmode", MB_OK | MB_ICONWARNING);
             } else {
                 refresh_list();
