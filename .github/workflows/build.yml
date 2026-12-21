@@ -19,6 +19,9 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          repository: Zynox999/GMDmode
+          ref: main
 
       - name: Configure
         run: cmake -S . -B build
