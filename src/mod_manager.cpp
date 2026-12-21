@@ -365,6 +365,7 @@ bool ModManager::install_from_directory(const std::filesystem::path& source) con
         }
         if (error) copied = false;
     }
+    if (error) copied = false;
 
     if (!copied) {
         std::error_code cleanup_error;
