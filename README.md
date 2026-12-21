@@ -79,3 +79,6 @@ The `enabled` field is a catalog flag only at this stage.
 - `mods/` — mod folders and metadata
 - `docs/` — developer documentation
 - `tests/` — automated tests for the metadata manager
+
+
+See [Native Mod API](docs/MOD_API.md) for the first draft of the native module interface.
