@@ -20,12 +20,14 @@ set(GEODE_COMMON_SOURCES
 if(WIN32)
     add_executable(geode WIN32
         src/win32_gui.cpp
+        src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
-    target_link_libraries(geode PRIVATE comctl32 ole32 shell32)
+    target_link_libraries(geode PRIVATE comctl32 ole32 shell32 winhttp)
 else()
     add_executable(geode
         src/main.cpp
+        src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
 endif()
