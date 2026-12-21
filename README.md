@@ -10,8 +10,9 @@ The repository currently contains an early development shell and a metadata mana
 - Console logger
 - Mod metadata model and catalog discovery
 - CLI commands to list, inspect, enable, and disable catalog entries
-- Example mod metadata
-- Windows build instructions
+- Safer metadata updates using a temporary file and atomic replacement
+- Automated ModManager tests with CTest
+- GitHub Actions build and test workflow
 
 **Important:** this is not yet a working Geometry Dash mod loader. Enabling a mod currently
 only changes the `enabled` value in its `mod.ini` file. The program does not load DLLs,
@@ -29,6 +30,7 @@ From the repository root:
 ```powershell
 cmake -S . -B build
 cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
 Run the commands from the repository root so the program can find the `mods` directory:
@@ -63,4 +65,5 @@ The `id` must be unique. The `enabled` field is a catalog flag only at this stag
 - `include/geode/` — project headers
 - `mods/` — mod folders and metadata
 - `docs/` — developer documentation
-- `tests/` — test notes and future automated tests
+- `tests/` — automated tests for the metadata manager
+
