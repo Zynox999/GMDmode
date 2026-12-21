@@ -32,6 +32,7 @@ HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
 geode::NativeModLoader g_loader;
 std::vector<geode::ModInfo> g_visible_mods;
+bool g_initial_load_attempted = false;
 
 std::wstring widen(const std::string& value) {
     if (value.empty()) return {};
@@ -78,12 +79,12 @@ void refresh_list() {
 
     const auto all_mods = g_manager.discover();
 
-    // Keep runtime state aligned with the saved enabled flags.
-    for (const auto& mod : all_mods) {
-        if (mod.enabled && !g_loader.is_loaded(mod.id)) {
-            (void)g_loader.load(mod);
-        } else if (!mod.enabled && g_loader.is_loaded(mod.id)) {
-            (void)g_loader.unload(mod.id);
+    // Load saved enabled modules once at startup. Search keystrokes must not
+    // repeatedly execute module initialization code.
+    if (!g_initial_load_attempted) {
+        g_initial_load_attempted = true;
+        for (const auto& mod : all_mods) {
+            if (mod.enabled) (void)g_loader.load(mod);
         }
     }
 
@@ -205,8 +206,10 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                         return 0;
                     }
                     if (!g_manager.set_enabled(mod.id, false)) {
-                        MessageBoxW(window, L"Could not update mod.ini. The mod is no longer loaded.",
-                                    L"GMDmode", MB_OK | MB_ICONWARNING);
+                        (void)g_loader.load(mod);
+                        MessageBoxW(window,
+                            L"Could not update mod.ini. The mod was reloaded to keep its runtime state consistent.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
                     }
                 }
                 refresh_list();
