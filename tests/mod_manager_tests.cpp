@@ -76,7 +76,30 @@ void test_enable_and_disable(const std::filesystem::path& root) {
             "The disabled flag should be persisted.");
 }
 
-void test_missing_and_invalid_mods(const std::filesystem::path& root) {
+void test_invalid_ids_versions_and_duplicates(const std::filesystem::path& root) {
+    write_file(root / "valid" / "mod.ini",
+        "id=sample.valid_mod\nname=Valid Mod\nversion=1.2.3\n");
+    write_file(root / "duplicate" / "mod.ini",
+        "id=sample.valid_mod\nname=Duplicate Mod\nversion=2.0.0\n");
+    write_file(root / "bad-id" / "mod.ini",
+        "id=bad..identifier\nname=Bad ID\nversion=1.0.0\n");
+    write_file(root / "bad-version" / "mod.ini",
+        "id=sample.badversion\nname=Bad Version\nversion=1..2\n");
+    write_file(root / "bad-version-text" / "mod.ini",
+        "id=sample.textversion\nname=Text Version\nversion=one.two\n");
+
+    geode::ModManager manager(root);
+    const auto mods = manager.discover();
+
+    require(mods.size() == 1,
+            "Only one valid entry should remain after invalid and duplicate entries are skipped.");
+    require(mods[0].id == "sample.valid_mod",
+            "The valid mod ID should be retained.");
+    require(!manager.set_enabled("bad..identifier", true),
+            "An invalid ID must not be accepted by set_enabled.");
+}
+
+void test_missing_and_incomplete_mods(const std::filesystem::path& root) {
     write_file(root / "invalid" / "mod.ini",
         "id=example.invalid\n"
         "name=Missing Version\n");
@@ -97,7 +120,8 @@ int main() {
 
         test_discovery_and_metadata(root / "discovery");
         test_enable_and_disable(root / "toggle");
-        test_missing_and_invalid_mods(root / "invalid");
+        test_invalid_ids_versions_and_duplicates(root / "validation");
+        test_missing_and_incomplete_mods(root / "invalid");
 
         std::filesystem::remove_all(root);
         std::cout << "All ModManager tests passed.\n";
