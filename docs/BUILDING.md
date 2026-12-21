@@ -45,11 +45,13 @@ This is an initial native Win32 interface. It is intentionally dependency-free; 
 
 Open **Catalog** in the desktop interface to browse the local catalog index at
 `catalog/index.ini`. The catalog supports multiple `[mod]` entries with
-`id`, `name`, `version`, `author`, and optional `description` fields.
-Entries with invalid IDs, invalid numeric dotted versions, missing required
+`id`, `name`, `version`, `author`, and optional `description` fields, plus optional paired `package_url` and `sha256` fields.
+When package metadata is present, the URL must use HTTPS and the SHA-256
+value must contain exactly 64 hexadecimal characters. Entries with incomplete
+or malformed package integrity metadata are ignored. Entries with invalid IDs, invalid numeric dotted versions, missing required
 fields, or duplicate IDs are ignored.
 
-The catalog is metadata-only. Use **Update online** to retrieve the official index from the GMDmode GitHub repository over HTTPS. The response is limited to 1 MiB, parsed and validated before the existing index is atomically replaced; an invalid or failed update leaves the previous index intact. The included `example.hello` item is a demonstration entry, not a downloadable release. This feature downloads only the text index: it does not download archives, install catalog entries, or execute code. Package hashes/signatures and installation from catalog entries are later work.
+The catalog is metadata-only. Use **Update online** to retrieve the official index from the GMDmode GitHub repository over HTTPS. The response is limited to 1 MiB, parsed and validated before the existing index is atomically replaced; an invalid or failed update leaves the previous index intact. The included `example.hello` item is a demonstration entry, not a downloadable release. This feature downloads only the text index: it does not download archives, install catalog entries, or execute code. The catalog parser now validates optional HTTPS package URLs and SHA-256 digests, but package downloading and signature verification are not implemented yet. A hash supplied by the same catalog is an integrity check, not proof of publisher identity.
 
 ## Installing and removing mods
 
