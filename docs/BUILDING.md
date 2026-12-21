@@ -47,7 +47,12 @@ description=My first catalog entry.
 enabled=false
 ```
 
-The ID should be unique across the catalog.
+### Metadata validation
+
+- A mod ID must contain a dot and may use letters, numbers, dots, underscores, and hyphens.
+- An ID cannot begin or end with a dot or contain two dots next to each other.
+- A version must have at least two numeric components separated by dots (for example, `1.0` or `1.0.2`). Pre-release labels are not supported yet.
+- Mod IDs must be unique. Duplicate entries are skipped and a warning is written to the log.
 
 ## Metadata update safety
 
