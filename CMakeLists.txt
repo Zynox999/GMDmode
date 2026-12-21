@@ -71,10 +71,11 @@ if(BUILD_TESTING)
         )
 
         add_dependencies(geode_tests example_hello_mod)
-        target_compile_definitions(geode_tests PRIVATE
-            GEODE_TEST_MOD_PATH="$<TARGET_FILE:example_hello_mod>"
-        )
     endif()
 
-    add_test(NAME ModManagerTests COMMAND geode_tests)
+    if(WIN32)
+        add_test(NAME ModManagerTests COMMAND geode_tests "$<TARGET_FILE:example_hello_mod>")
+    else()
+        add_test(NAME ModManagerTests COMMAND geode_tests)
+    endif()
 endif()
