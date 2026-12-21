@@ -314,6 +314,8 @@ void create_controls(HWND window) {
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 24, 480, 110, 34, ID_REFRESH);
     make_control(0, L"BUTTON", L"Logs",
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 150, 480, 110, 34, ID_LOGS);
+    make_control(0, L"BUTTON", L"Catalog",
+        WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 275, 480, 110, 34, ID_CATALOG);
     make_control(0, L"BUTTON", L"Install from folder",
         WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 480, 455, 165, 34, ID_INSTALL);
     make_control(0, L"BUTTON", L"Remove mod",
