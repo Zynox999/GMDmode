@@ -57,5 +57,24 @@ if(BUILD_TESTING)
         target_compile_options(geode_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 
+    if(WIN32)
+        add_library(example_hello_mod MODULE
+            tests/example_hello_mod.cpp
+        )
+        target_include_directories(example_hello_mod PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+        )
+        target_compile_definitions(example_hello_mod PRIVATE GEODE_MOD_BUILD)
+        set_target_properties(example_hello_mod PROPERTIES
+            PREFIX ""
+            OUTPUT_NAME "example.hello"
+        )
+
+        add_dependencies(geode_tests example_hello_mod)
+        target_compile_definitions(geode_tests PRIVATE
+            GEODE_TEST_MOD_PATH="$<TARGET_FILE:example_hello_mod>"
+        )
+    endif()
+
     add_test(NAME ModManagerTests COMMAND geode_tests)
 endif()
