@@ -1,3 +1,4 @@
+#include "geode/archive_safety.hpp"
 #include "geode/catalog.hpp"
 #include "geode/logger.hpp"
 #include "geode/mod_manager.hpp"
@@ -62,6 +63,76 @@ void test_sha256_file(const std::filesystem::path& root) {
     require(!geode::is_allowed_package_url("https://github.com.evil.test/file.zip"), "Lookalike hosts must be rejected.");
     require(!geode::is_allowed_package_url("https://user@github.com/file.zip"), "URLs with user info must be rejected.");
     require(!geode::is_allowed_package_url("https://github.com:444/file.zip"), "Nonstandard HTTPS ports must be rejected.");
+}
+
+
+void test_archive_safety_validation() {
+    std::string error;
+    std::vector<geode::ArchiveEntryInfo> entries{
+        {"mod.ini", 120, 120, 0, false, false, false},
+        {"assets/icon.png", 200, 1000, 8, false, false, false},
+        {"assets/", 0, 0, 0, true, false, false}
+    };
+    require(geode::validate_archive_entries(entries, error),
+            "A normal archive manifest should pass safety validation.");
+
+    const std::vector<std::string> unsafe_paths{
+        "../outside.txt", "folder/../../outside.txt", "/absolute.txt",
+        "\\\\server\\share.txt", "C:\\Windows\\file.dll",
+        "folder\\..\\outside.txt", "folder/CON.txt", "folder/name:stream"
+    };
+    for (const auto& path : unsafe_paths) {
+        entries = {{path, 10, 10, 0, false, false, false}};
+        require(!geode::validate_archive_entries(entries, error),
+                "Unsafe archive path should be rejected: " + path);
+    }
+
+    entries = {
+        {"Assets/Icon.png", 100, 200, 8, false, false, false},
+        {"assets/icon.PNG", 100, 200, 8, false, false, false}
+    };
+    require(!geode::validate_archive_entries(entries, error),
+            "Case-insensitive duplicate paths should be rejected.");
+
+    entries = {{"link", 0, 0, 0, false, true, false}};
+    require(!geode::validate_archive_entries(entries, error),
+            "Symbolic links in archives should be rejected.");
+    entries = {{"encrypted.bin", 10, 10, 0, false, false, true}};
+    require(!geode::validate_archive_entries(entries, error),
+            "Encrypted archive entries should be rejected.");
+    entries = {{"unsupported.bin", 10, 20, 12, false, false, false}};
+    require(!geode::validate_archive_entries(entries, error),
+            "Unsupported compression methods should be rejected.");
+
+    geode::ArchiveExtractionLimits limits;
+    limits.max_entries = 1;
+    entries = {
+        {"one.txt", 10, 10, 0, false, false, false},
+        {"two.txt", 10, 10, 0, false, false, false}
+    };
+    require(!geode::validate_archive_entries(entries, error, limits),
+            "Archive entry count limit should be enforced.");
+
+    limits = {};
+    limits.max_single_file_bytes = 8;
+    entries = {{"large.bin", 10, 9, 8, false, false, false}};
+    require(!geode::validate_archive_entries(entries, error, limits),
+            "Per-file uncompressed size limit should be enforced.");
+
+    limits = {};
+    limits.max_total_uncompressed_bytes = 15;
+    entries = {
+        {"first.bin", 10, 10, 0, false, false, false},
+        {"second.bin", 10, 10, 0, false, false, false}
+    };
+    require(!geode::validate_archive_entries(entries, error, limits),
+            "Total uncompressed size limit should be enforced.");
+
+    limits = {};
+    limits.max_compression_ratio = 10;
+    entries = {{"bomb.bin", 1, 11, 8, false, false, false}};
+    require(!geode::validate_archive_entries(entries, error, limits),
+            "Compression ratio limit should be enforced.");
 }
 
 void test_catalog_loading(const std::filesystem::path& root) {
@@ -303,6 +374,7 @@ int main(int argc, char** argv) {
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
 
+        test_archive_safety_validation();
         test_catalog_loading(root / "catalog-tests");
         test_sha256_file(root / "integrity");
         test_logging(root / "logger");
