@@ -1,4 +1,4 @@
-# Building on Windows
+# Building and using Geode on Windows
 
 ## Requirements
 
@@ -15,12 +15,39 @@ cmake -S . -B build
 cmake --build build --config Release
 ```
 
-Run the program:
+## Run
+
+Run the executable from the repository root so its relative `mods` path resolves:
 
 ```powershell
-.\build\Release\geode.exe
+.\build\Release\geode.exe help
+.\build\Release\geode.exe list
+.\build\Release\geode.exe info example.hello
+.\build\Release\geode.exe enable example.hello
+.\build\Release\geode.exe disable example.hello
 ```
 
-The program currently provides a development shell and reads mod metadata from the
-`mods` directory. It does not yet integrate with or modify Geometry Dash, and it
-does not execute mod binaries.
+## Add a catalog entry
+
+1. Create a folder under `mods/`.
+2. Add a `mod.ini` file inside it.
+3. Set `id`, `name`, and `version`. Add an optional `description`.
+4. Set `enabled=false` initially.
+
+Example:
+
+```ini
+id=myname.my-mod
+name=My Mod
+version=1.0.0
+description=My first catalog entry.
+enabled=false
+```
+
+The ID should be unique across the catalog.
+
+## Current limitations
+
+The enable/disable commands only update metadata. They do not load a DLL, execute code,
+patch the game, or communicate with Geometry Dash. A real integration layer is a separate
+future milestone and must be designed against a verified, compatible game/modding interface.
