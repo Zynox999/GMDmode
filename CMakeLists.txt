@@ -25,3 +25,25 @@ if(MSVC)
 else()
     target_compile_options(geode PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(geode_tests
+        tests/mod_manager_tests.cpp
+        src/logger.cpp
+        src/mod_manager.cpp
+    )
+
+    target_include_directories(geode_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+
+    if(MSVC)
+        target_compile_options(geode_tests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(geode_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME ModManagerTests COMMAND geode_tests)
+endif()
