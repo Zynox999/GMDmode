@@ -12,6 +12,8 @@ struct CatalogEntry {
     std::string version;
     std::string author;
     std::string description;
+    std::string package_url;
+    std::string sha256;
 };
 
 class CatalogManager {
