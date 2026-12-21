@@ -9,8 +9,10 @@ The repository currently contains an early development shell and a metadata mana
 - CMake-based C++17 project
 - Console logger
 - Mod metadata model and catalog discovery
+- Validation of mod IDs and numeric dotted versions
+- Duplicate mod ID detection
 - CLI commands to list, inspect, enable, and disable catalog entries
-- Safer metadata updates using a temporary file and atomic replacement
+- Safer metadata updates using a temporary file and replacement
 - Automated ModManager tests with CTest
 - GitHub Actions build and test workflow
 
@@ -57,7 +59,14 @@ description=An example mod entry.
 enabled=false
 ```
 
-The `id` must be unique. The `enabled` field is a catalog flag only at this stage.
+Validation rules:
+
+- IDs must contain at least one dot and use only letters, numbers, dots, underscores, and hyphens.
+- IDs cannot start or end with a dot or contain consecutive dots.
+- Versions must contain at least two numeric components separated by dots, for example `1.0` or `1.2.3`.
+- IDs must be unique. If duplicates are found, only the first one encountered is kept and the others are skipped with a warning.
+
+The `enabled` field is a catalog flag only at this stage.
 
 ## Project layout
 
@@ -66,4 +75,3 @@ The `id` must be unique. The `enabled` field is a catalog flag only at this stag
 - `mods/` — mod folders and metadata
 - `docs/` — developer documentation
 - `tests/` — automated tests for the metadata manager
-
