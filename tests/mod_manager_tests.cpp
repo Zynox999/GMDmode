@@ -2,6 +2,7 @@
 #include "geode/logger.hpp"
 #include "geode/mod_manager.hpp"
 #include "geode/native_mod_loader.hpp"
+#include "geode/package_integrity.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -29,6 +30,22 @@ std::string read_file(const std::filesystem::path& path) {
                        std::istreambuf_iterator<char>());
 }
 
+
+
+void test_sha256_file(const std::filesystem::path& root) {
+    const auto file = root / "sha256-input.bin";
+    write_file(file, "abc");
+    std::string digest;
+    require(geode::sha256_file(file, digest), "SHA-256 should hash a readable file.");
+    require(digest == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            "SHA-256 should match the standard abc test vector.");
+    write_file(file, "");
+    require(geode::sha256_file(file, digest), "SHA-256 should hash an empty file.");
+    require(digest == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "SHA-256 should match the standard empty-file test vector.");
+    require(!geode::sha256_file(root / "missing.bin", digest), "Missing files must fail hashing.");
+    require(digest.empty(), "Failed hashing must clear the output digest.");
+}
 
 void test_catalog_loading(const std::filesystem::path& root) {
     const auto index = root / "catalog" / "index.ini";
@@ -270,6 +287,7 @@ int main(int argc, char** argv) {
         std::filesystem::create_directories(root);
 
         test_catalog_loading(root / "catalog-tests");
+        test_sha256_file(root / "integrity");
         test_logging(root / "logger");
         test_discovery_and_metadata(root / "discovery");
         test_enable_and_disable(root / "toggle");
