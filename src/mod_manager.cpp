@@ -373,6 +373,15 @@ bool ModManager::install_from_directory(const std::filesystem::path& source) con
         return false;
     }
 
+    // New installs must never execute automatically, even if the package
+    // requested enabled=true in its manifest.
+    if (!set_enabled(id, false)) {
+        std::error_code cleanup_error;
+        std::filesystem::remove_all(target, cleanup_error);
+        Logger::write(LogLevel::error, "Install failed: could not force the new mod into the disabled state.");
+        return false;
+    }
+
     Logger::write(LogLevel::info, "Installed mod: " + id);
     return true;
 }
