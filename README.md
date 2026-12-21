@@ -4,17 +4,18 @@ A custom Geometry Dash mod-loader project for Windows, written in C++17.
 
 ## Current status
 
-This repository contains an early development shell:
+The repository currently contains an early development shell and a metadata manager:
 
 - CMake-based C++17 project
 - Console logger
-- Mod metadata model
-- Mod catalog that discovers folders containing a `mod.ini` file
+- Mod metadata model and catalog discovery
+- CLI commands to list, inspect, enable, and disable catalog entries
 - Example mod metadata
 - Windows build instructions
 
-**Important:** this is not yet a working Geometry Dash mod loader. The current program
-only reads metadata files. It does not inject code, load DLLs, or execute mod code.
+**Important:** this is not yet a working Geometry Dash mod loader. Enabling a mod currently
+only changes the `enabled` value in its `mod.ini` file. The program does not load DLLs,
+execute mod code, or integrate with Geometry Dash.
 
 ## Build on Windows
 
@@ -28,15 +29,38 @@ From the repository root:
 ```powershell
 cmake -S . -B build
 cmake --build build --config Release
-.\build\Release\geode.exe
+```
+
+Run the commands from the repository root so the program can find the `mods` directory:
+
+```powershell
+.\build\Release\geode.exe list
+.\build\Release\geode.exe info example.hello
+.\build\Release\geode.exe enable example.hello
+.\build\Release\geode.exe disable example.hello
+.\build\Release\geode.exe help
 ```
 
 See [docs/BUILDING.md](docs/BUILDING.md) for details.
 
+## Mod metadata
+
+Each mod gets its own folder under `mods/` and a `mod.ini` file:
+
+```ini
+id=example.hello
+name=Hello Example
+version=1.0.0
+description=An example mod entry.
+enabled=false
+```
+
+The `id` must be unique. The `enabled` field is a catalog flag only at this stage.
+
 ## Project layout
 
 - `src/` — application source files
-- `include/geode/` — public project headers
+- `include/geode/` — project headers
 - `mods/` — mod folders and metadata
 - `docs/` — developer documentation
 - `tests/` — test notes and future automated tests
