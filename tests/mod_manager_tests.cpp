@@ -1,3 +1,4 @@
+#include "geode/logger.hpp"
 #include "geode/mod_manager.hpp"
 #include "geode/native_mod_loader.hpp"
 
@@ -25,6 +26,26 @@ std::string read_file(const std::filesystem::path& path) {
     if (!input) throw std::runtime_error("Could not read test manifest.");
     return std::string(std::istreambuf_iterator<char>(input),
                        std::istreambuf_iterator<char>());
+}
+
+void test_logging(const std::filesystem::path& root) {
+    const auto log_file = root / "logs" / "gmdmode.log";
+    require(geode::Logger::set_file(log_file), "Logger should create its log directory and file.");
+    geode::Logger::write(geode::LogLevel::info, "Test startup message");
+    geode::Logger::write(geode::LogLevel::error, "Test error message");
+
+    const auto entries = geode::Logger::entries();
+    require(entries.size() == 2, "Logger should retain entries in memory.");
+    require(entries[0].find("[INFO] Test startup message") != std::string::npos,
+            "Info log entry should include its level and message.");
+    require(entries[1].find("[ERROR] Test error message") != std::string::npos,
+            "Error log entry should include its level and message.");
+    require(read_file(log_file).find("Test error message") != std::string::npos,
+            "Logger should persist entries to its log file.");
+
+    require(geode::Logger::clear(), "Logger should clear its file.");
+    require(geode::Logger::entries().empty(), "Logger clear should empty in-memory history.");
+    require(read_file(log_file).empty(), "Logger clear should truncate the log file.");
 }
 
 void test_discovery_and_metadata(const std::filesystem::path& root) {
@@ -147,6 +168,7 @@ int main(int argc, char** argv) {
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
 
+        test_logging(root / "logger");
         test_discovery_and_metadata(root / "discovery");
         test_enable_and_disable(root / "toggle");
         test_invalid_ids_versions_and_duplicates(root / "validation");
