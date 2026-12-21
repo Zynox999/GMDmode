@@ -14,6 +14,7 @@ set(GEODE_COMMON_SOURCES
     src/catalog.cpp
     src/logger.cpp
     src/mod_manager.cpp
+    src/package_integrity.cpp
     src/native_mod_loader.cpp
 )
 
@@ -23,13 +24,15 @@ if(WIN32)
         src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
-    target_link_libraries(geode PRIVATE comctl32 ole32 shell32 winhttp)
+    target_link_libraries(geode PRIVATE comctl32 ole32 shell32 winhttp bcrypt)
 else()
+    find_package(OpenSSL REQUIRED)
     add_executable(geode
         src/main.cpp
         src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
+    target_link_libraries(geode PRIVATE OpenSSL::Crypto)
 endif()
 
 target_include_directories(geode PRIVATE
@@ -53,6 +56,12 @@ if(BUILD_TESTING)
     target_include_directories(geode_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
     )
+
+    if(WIN32)
+        target_link_libraries(geode_tests PRIVATE bcrypt)
+    else()
+        target_link_libraries(geode_tests PRIVATE OpenSSL::Crypto)
+    endif()
 
     if(MSVC)
         target_compile_options(geode_tests PRIVATE /W4 /permissive-)
