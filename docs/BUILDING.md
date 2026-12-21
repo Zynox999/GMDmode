@@ -35,8 +35,13 @@ The Windows application currently provides:
 - Automatic loading of enabled native mods once when the application starts
 - Runtime loaded/not-loaded information in the details panel
 - A refresh button
+- A separate Logs window with in-memory history, a Clear log action, and persistent file output
 
 This is an initial native Win32 interface. It is intentionally dependency-free; visual styling may vary slightly with the Windows theme.
+
+## Application logs
+
+GMDmode writes timestamped startup, shutdown, mod-loading, and error messages to both the Logs window and `logs/gmdmode.log` in the working directory. The Logs window can be opened from the main interface. Use **Clear log** to clear the visible history and truncate the log file.
 
 ## Build on Linux
 
