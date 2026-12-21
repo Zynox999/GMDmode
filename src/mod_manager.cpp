@@ -6,6 +6,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace geode {
 namespace {
@@ -15,6 +16,10 @@ std::string trim(std::string value) {
     if (first == std::string::npos) return {};
     const auto last = value.find_last_not_of(" \t\r\n");
     return value.substr(first, last - first + 1);
+}
+
+bool parse_bool(const std::string& value) {
+    return value == "true" || value == "1" || value == "yes";
 }
 
 } // namespace
@@ -64,6 +69,7 @@ std::vector<ModInfo> ModManager::discover() const {
             else if (key == "name") info.name = value;
             else if (key == "version") info.version = value;
             else if (key == "description") info.description = value;
+            else if (key == "enabled") info.enabled = parse_bool(value);
         }
 
         if (info.id.empty() || info.name.empty() || info.version.empty()) {
@@ -76,6 +82,43 @@ std::vector<ModInfo> ModManager::discover() const {
     }
 
     return mods;
+}
+
+bool ModManager::set_enabled(const std::string& id, bool enabled) const {
+    const auto mods = discover();
+    for (const auto& mod : mods) {
+        if (mod.id != id) continue;
+
+        const auto manifest = std::filesystem::path(mod.directory) / "mod.ini";
+        std::ifstream input(manifest);
+        if (!input) return false;
+
+        std::vector<std::string> lines;
+        std::string line;
+        bool found_enabled = false;
+        while (std::getline(input, line)) {
+            const auto clean = trim(line);
+            const auto separator = clean.find('=');
+            if (separator != std::string::npos &&
+                trim(clean.substr(0, separator)) == "enabled") {
+                line = std::string("enabled=") + (enabled ? "true" : "false");
+                found_enabled = true;
+            }
+            lines.push_back(line);
+        }
+        input.close();
+
+        if (!found_enabled) {
+            lines.push_back(std::string("enabled=") + (enabled ? "true" : "false"));
+        }
+
+        std::ofstream output(manifest, std::ios::trunc);
+        if (!output) return false;
+        for (const auto& saved_line : lines) output << saved_line << '\n';
+        return static_cast<bool>(output);
+    }
+
+    return false;
 }
 
 } // namespace geode
