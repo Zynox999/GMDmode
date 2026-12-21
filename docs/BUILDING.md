@@ -37,7 +37,7 @@ The Windows application currently provides:
 - A refresh button
 - A separate Logs window with in-memory history, a Clear log action, and persistent file output
 - Install from folder and Remove mod actions in the desktop interface
-- A separate Catalog window that reads validated entries from `catalog/index.ini`, supports searching, and shows mod details
+- A separate Catalog window that reads validated entries from `catalog/index.ini`, supports searching, shows mod details, and can refresh metadata over HTTPS
 
 This is an initial native Win32 interface. It is intentionally dependency-free; visual styling may vary slightly with the Windows theme.
 
@@ -49,10 +49,7 @@ Open **Catalog** in the desktop interface to browse the local catalog index at
 Entries with invalid IDs, invalid numeric dotted versions, missing required
 fields, or duplicate IDs are ignored.
 
-The current catalog is local and metadata-only. It does not download archives,
-install catalog entries, or execute code. The included `example.hello` item is
-a demonstration entry, not a downloadable release. Remote repositories,
-download verification, and installation from catalog entries are later work.
+The catalog is metadata-only. Use **Update online** to retrieve the official index from the GMDmode GitHub repository over HTTPS. The response is limited to 1 MiB, parsed and validated before the existing index is atomically replaced; an invalid or failed update leaves the previous index intact. The included `example.hello` item is a demonstration entry, not a downloadable release. This feature downloads only the text index: it does not download archives, install catalog entries, or execute code. Package hashes/signatures and installation from catalog entries are later work.
 
 ## Installing and removing mods
 
