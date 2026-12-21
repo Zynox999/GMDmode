@@ -113,14 +113,11 @@ void test_missing_and_incomplete_mods(const std::filesystem::path& root) {
 
 
 #ifdef _WIN32
-void test_native_mod_load_and_unload(const std::filesystem::path& root) {
-#ifndef GEODE_TEST_MOD_PATH
-    throw std::runtime_error("Native test module path was not configured.");
-#else
+void test_native_mod_load_and_unload(const std::filesystem::path& root,
+                                     const std::filesystem::path& source_dll) {
     const auto mod_dir = root / "example.hello";
     const auto binary_dir = mod_dir / "bin";
     std::filesystem::create_directories(binary_dir);
-    const auto source_dll = std::filesystem::path(GEODE_TEST_MOD_PATH);
     const auto target_dll = binary_dir / "example.hello.dll";
     require(std::filesystem::is_regular_file(source_dll),
             "The example native test DLL was not built.");
@@ -139,13 +136,12 @@ void test_native_mod_load_and_unload(const std::filesystem::path& root) {
     require(loader.is_loaded(mod.id), "The loaded DLL should be registered.");
     require(loader.unload(mod.id), "The native test DLL should unload successfully.");
     require(!loader.is_loaded(mod.id), "The DLL should no longer be registered after unload.");
-#endif
 }
 #endif
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     const auto root = std::filesystem::temp_directory_path() / "geode_mod_manager_tests";
     try {
         std::filesystem::remove_all(root);
@@ -156,7 +152,8 @@ int main() {
         test_invalid_ids_versions_and_duplicates(root / "validation");
         test_missing_and_incomplete_mods(root / "invalid");
 #ifdef _WIN32
-        test_native_mod_load_and_unload(root / "native");
+        require(argc >= 2, "CTest must provide the example native DLL path.");
+        test_native_mod_load_and_unload(root / "native", std::filesystem::path(argv[1]));
 #endif
 
         std::filesystem::remove_all(root);
