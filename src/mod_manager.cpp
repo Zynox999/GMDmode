@@ -147,10 +147,14 @@ std::vector<ModInfo> ModManager::discover() const {
 
         const auto& entry = *iterator;
         std::error_code entry_error;
-        if (!entry.is_directory(entry_error) || entry_error) continue;
+        const auto directory_status = entry.symlink_status(entry_error);
+        if (entry_error || std::filesystem::is_symlink(directory_status) ||
+            !std::filesystem::is_directory(directory_status)) continue;
 
         const auto manifest = entry.path() / "mod.ini";
-        if (!std::filesystem::is_regular_file(manifest, entry_error) || entry_error) continue;
+        const auto manifest_status = std::filesystem::symlink_status(manifest, entry_error);
+        if (entry_error || std::filesystem::is_symlink(manifest_status) ||
+            !std::filesystem::is_regular_file(manifest_status)) continue;
 
         std::ifstream input(manifest);
         if (!input) {
