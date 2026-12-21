@@ -2,11 +2,19 @@
 
 #include "geode/logger.hpp"
 
+#include <cstdio>
 #include <fstream>
 #include <string>
 #include <system_error>
 #include <utility>
 #include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace geode {
 namespace {
@@ -20,6 +28,48 @@ std::string trim(std::string value) {
 
 bool parse_bool(const std::string& value) {
     return value == "true" || value == "1" || value == "yes";
+}
+
+// Write to a sibling temporary file first, then replace the manifest in one step.
+bool replace_file_atomically(const std::filesystem::path& destination,
+                             const std::vector<std::string>& lines) {
+    auto temporary = destination;
+    temporary += ".tmp";
+
+    {
+        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+        if (!output) {
+            Logger::write(LogLevel::error, "Could not create temporary mod metadata file.");
+            return false;
+        }
+
+        for (const auto& line : lines) {
+            output << line << '\n';
+        }
+        output.flush();
+        if (!output) {
+            output.close();
+            std::error_code ignored;
+            std::filesystem::remove(temporary, ignored);
+            Logger::write(LogLevel::error, "Could not write temporary mod metadata file.");
+            return false;
+        }
+    }
+
+#ifdef _WIN32
+    const bool replaced = MoveFileExW(
+        temporary.c_str(), destination.c_str(),
+        MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+    const bool replaced = std::rename(temporary.c_str(), destination.c_str()) == 0;
+#endif
+
+    if (!replaced) {
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+        Logger::write(LogLevel::error, "Could not replace mod metadata file.");
+    }
+    return replaced;
 }
 
 } // namespace
@@ -91,7 +141,10 @@ bool ModManager::set_enabled(const std::string& id, bool enabled) const {
 
         const auto manifest = std::filesystem::path(mod.directory) / "mod.ini";
         std::ifstream input(manifest);
-        if (!input) return false;
+        if (!input) {
+            Logger::write(LogLevel::error, "Could not read mod metadata before updating it.");
+            return false;
+        }
 
         std::vector<std::string> lines;
         std::string line;
@@ -106,16 +159,18 @@ bool ModManager::set_enabled(const std::string& id, bool enabled) const {
             }
             lines.push_back(line);
         }
+
+        if (input.bad()) {
+            Logger::write(LogLevel::error, "Could not finish reading mod metadata.");
+            return false;
+        }
         input.close();
 
         if (!found_enabled) {
             lines.push_back(std::string("enabled=") + (enabled ? "true" : "false"));
         }
 
-        std::ofstream output(manifest, std::ios::trunc);
-        if (!output) return false;
-        for (const auto& saved_line : lines) output << saved_line << '\n';
-        return static_cast<bool>(output);
+        return replace_file_atomically(manifest, lines);
     }
 
     return false;
