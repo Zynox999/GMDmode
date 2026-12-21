@@ -10,11 +10,20 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(geode
-    src/main.cpp
-    src/logger.cpp
-    src/mod_manager.cpp
-)
+if(WIN32)
+    add_executable(geode WIN32
+        src/win32_gui.cpp
+        src/logger.cpp
+        src/mod_manager.cpp
+    )
+    target_link_libraries(geode PRIVATE comctl32)
+else()
+    add_executable(geode
+        src/main.cpp
+        src/logger.cpp
+        src/mod_manager.cpp
+    )
+endif()
 
 target_include_directories(geode PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
