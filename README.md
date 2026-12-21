@@ -1,4 +1,4 @@
-# Geode
+# GMDmode
 
 A custom Geometry Dash mod-loader project for Windows, written in C++17.
 
