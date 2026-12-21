@@ -63,6 +63,35 @@ void test_catalog_loading(const std::filesystem::path& root) {
     require(entries[0].author == "Test Author", "Catalog should parse the author.");
     require(entries[0].description == "First description",
             "Catalog should parse the description.");
+
+    write_file(index,
+        "[mod]\n"
+        "id=sample.package\n"
+        "name=Package Metadata\n"
+        "version=1.0.0\n"
+        "author=Test Author\n"
+        "package_url=https://example.com/sample.zip\n"
+        "sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n"
+        "[mod]\n"
+        "id=sample.badchecksum\n"
+        "name=Bad Checksum\n"
+        "version=1.0.0\n"
+        "author=Test Author\n"
+        "package_url=https://example.com/bad.zip\n"
+        "sha256=not-a-sha256\n"
+        "[mod]\n"
+        "id=sample.incomplete\n"
+        "name=Incomplete Package Data\n"
+        "version=1.0.0\n"
+        "author=Test Author\n"
+        "package_url=https://example.com/incomplete.zip\n");
+    const auto package_entries = catalog.load();
+    require(package_entries.size() == 1,
+            "Catalog should reject invalid or incomplete package integrity metadata.");
+    require(package_entries[0].package_url == "https://example.com/sample.zip",
+            "Catalog should parse the HTTPS package URL.");
+    require(package_entries[0].sha256.size() == 64,
+            "Catalog should parse a 64-character SHA-256 digest.");
 }
 
 void test_logging(const std::filesystem::path& root) {
