@@ -109,7 +109,8 @@ bool verify_sha256_file(const std::filesystem::path& file, const std::string& ex
 bool download_verified_package_https(const std::string& url,
     const std::string& expected_sha256, const std::filesystem::path& destination,
     std::uint64_t max_bytes,
-    const std::function<void(std::uint64_t, std::uint64_t)>& progress) {
+    const std::function<void(std::uint64_t, std::uint64_t)>& progress,
+    const std::atomic_bool* cancel) {
     if (!is_allowed_package_url(url) || expected_sha256.size() != 64 || max_bytes == 0)
         return false;
     for (const unsigned char c : expected_sha256) {
@@ -135,7 +136,7 @@ bool download_verified_package_https(const std::string& url,
     if (reservation == INVALID_HANDLE_VALUE) return false;
     CloseHandle(reservation);
 
-    bool ok = download_package_https(url, staging, max_bytes, progress) &&
+    bool ok = download_package_https(url, staging, max_bytes, progress, cancel) &&
               verify_sha256_file(staging, expected_sha256);
     if (ok) {
         ok = MoveFileExW(staging.c_str(), destination.c_str(),
@@ -152,7 +153,8 @@ bool download_verified_package_https(const std::string& url,
 
 bool download_package_https(const std::string& url, const std::filesystem::path& destination,
                             std::uint64_t max_bytes,
-                            const std::function<void(std::uint64_t, std::uint64_t)>& progress) {
+                            const std::function<void(std::uint64_t, std::uint64_t)>& progress,
+                            const std::atomic_bool* cancel) {
     if (!is_allowed_package_url(url) || max_bytes == 0) return false;
 #ifdef _WIN32
     if (url.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~:/?#[]@!$&'()*+,;=%") != std::string::npos)
@@ -224,6 +226,7 @@ bool download_package_https(const std::string& url, const std::filesystem::path&
     std::uint64_t total = 0;
     report_progress(0);
     while (ok) {
+        if (cancel && cancel->load(std::memory_order_relaxed)) { ok = false; break; }
         DWORD available = 0;
         if (!WinHttpQueryDataAvailable(request, &available)) { ok = false; break; }
         if (available == 0) break;
@@ -240,6 +243,7 @@ bool download_package_https(const std::string& url, const std::filesystem::path&
     }
     // A successful HTTP status is not enough: when Content-Length is
     // present, reject truncated or overlong bodies before publishing the file.
+    if (cancel && cancel->load(std::memory_order_relaxed)) ok = false;
     if (ok && has_content_length && total != expected_total) ok = false;
     if (output.is_open()) {
         output.flush();
