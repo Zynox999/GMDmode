@@ -4,6 +4,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <commctrl.h>
 #include <shobjidl.h>
 
 #include "geode/catalog.hpp"
@@ -60,6 +61,7 @@ HWND g_catalog_search = nullptr;
 HWND g_catalog_list = nullptr;
 HWND g_catalog_details = nullptr;
 HWND g_catalog_status = nullptr;
+HWND g_catalog_progress = nullptr;
 HFONT g_font = nullptr;
 HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
@@ -279,6 +281,10 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             424, 88, 340, 330, ID_CATALOG_DETAILS);
         make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 720, 24, 0);
         g_catalog_status = make(L"STATIC", L"Ready", 0, 16, 466, 720, 24, 1017);
+        g_catalog_progress = make(PROGRESS_CLASSW, L"", PBS_SMOOTH | PBS_MARQUEE,
+                                  16, 492, 748, 16, 1018);
+        SendMessageW(g_catalog_progress, PBM_SETRANGE, 0, MAKELPARAM(0, 100));
+        SendMessageW(g_catalog_progress, PBM_SETPOS, 0, 0);
         refresh_catalog_list();
         return 0;
     }
@@ -378,8 +384,31 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         return 0;
     case WM_CATALOG_INSTALL_PROGRESS: {
         std::unique_ptr<std::wstring> status(reinterpret_cast<std::wstring*>(lparam));
-        if (status && g_catalog_status && IsWindow(g_catalog_status))
+        if (status && g_catalog_status && IsWindow(g_catalog_status)) {
             SetWindowTextW(g_catalog_status, status->c_str());
+            if (g_catalog_progress && IsWindow(g_catalog_progress)) {
+                const std::wstring prefix = L"Downloading package: ";
+                const auto start = status->find(prefix);
+                const auto percent = start == std::wstring::npos
+                    ? std::wstring::npos : status->find(L'%', start + prefix.size());
+                if (percent != std::wstring::npos) {
+                    const auto digits = status->substr(start + prefix.size(),
+                                                       percent - (start + prefix.size()));
+                    try {
+                        const int value = std::clamp(std::stoi(digits), 0, 100);
+                        SendMessageW(g_catalog_progress, PBM_SETMARQUEE, FALSE, 0);
+                        SendMessageW(g_catalog_progress, PBM_SETPOS, value, 0);
+                    } catch (...) {
+                        SendMessageW(g_catalog_progress, PBM_SETMARQUEE, TRUE, 30);
+                    }
+                } else if (start != std::wstring::npos) {
+                    SendMessageW(g_catalog_progress, PBM_SETMARQUEE, TRUE, 30);
+                } else {
+                    SendMessageW(g_catalog_progress, PBM_SETMARQUEE, FALSE, 0);
+                    SendMessageW(g_catalog_progress, PBM_SETPOS, 0, 0);
+                }
+            }
+        }
         return 0;
     }
     case WM_CATALOG_INSTALL_DONE: {
@@ -392,6 +421,10 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         EnableWindow(window, TRUE);
         if (g_catalog_status && IsWindow(g_catalog_status))
             SetWindowTextW(g_catalog_status, L"Ready");
+        if (g_catalog_progress && IsWindow(g_catalog_progress)) {
+            SendMessageW(g_catalog_progress, PBM_SETMARQUEE, FALSE, 0);
+            SendMessageW(g_catalog_progress, PBM_SETPOS, result && result->success ? 100 : 0, 0);
+        }
         if (result && result->success) {
             refresh_catalog_list();
             refresh_list();
@@ -717,6 +750,10 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     g_instance = instance;
+    INITCOMMONCONTROLSEX controls{};
+    controls.dwSize = sizeof(controls);
+    controls.dwICC = ICC_PROGRESS_CLASS;
+    InitCommonControlsEx(&controls);
     const HRESULT com_result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const bool com_initialized = SUCCEEDED(com_result);
     if (!geode::Logger::set_file("logs/gmdmode.log")) {
