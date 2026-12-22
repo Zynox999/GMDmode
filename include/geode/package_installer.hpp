@@ -4,6 +4,7 @@
 #include "geode/mod_manager.hpp"
 
 #include <filesystem>
+#include <functional>
 #include <string>
 
 namespace geode {
@@ -16,7 +17,8 @@ namespace geode {
     const std::filesystem::path& archive,
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
-    std::string& error);
+    std::string& error,
+    const std::function<void(const std::string&)>& progress = {});
 
 // Downloads a catalog package with SHA-256 verification, then installs it.
 // Network download is currently supported on Windows only.
