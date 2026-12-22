@@ -12,7 +12,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Catalog package downloads with SHA-256 verification
 - ZIP archive preflight checks and safe extraction to a staging directory
 - Package manifest validation against catalog ID and version
-- Background package installation with download progress, a graphical progress bar, and cancellable downloads
+- Background package installation with download progress, a graphical progress bar, and cancellation during download and extraction
 - Native DLL module loading through the project's own module interface
 - Logging and automated CTest coverage
 
