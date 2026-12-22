@@ -216,7 +216,9 @@ void refresh_catalog_list() {
             L"\r\nAuthor: " + widen(entry.author) +
             L"\r\nStatus: " + catalog_install_status(entry) +
             L"\r\n\r\n" + widen(entry.description) +
-            L"\r\n\r\nCatalog metadata only. Package downloads are not enabled yet.";
+            L"\r\n\r\n" + (entry.package_url.empty() || entry.sha256.empty()
+                ? L"No verified package is available."
+                : L"Verified package available. Use Install selected to download and install.");
         SetWindowTextW(g_catalog_details, details.c_str());
     }
 }
@@ -232,7 +234,9 @@ void select_catalog_entry() {
         L"\r\nAuthor: " + widen(entry.author) +
         L"\r\nStatus: " + catalog_install_status(entry) +
         L"\r\n\r\n" + widen(entry.description) +
-        L"\r\n\r\nCatalog metadata only. Package downloads are not enabled yet.";
+        L"\r\n\r\n" + (entry.package_url.empty() || entry.sha256.empty()
+                ? L"No verified package is available."
+                : L"Verified package available. Use Install selected to download and install.");
     SetWindowTextW(g_catalog_details, details.c_str());
 }
 
