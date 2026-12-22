@@ -213,6 +213,9 @@ bool download_package_https(const std::string& url, const std::filesystem::path&
             WINHTTP_NO_HEADER_INDEX) != 0;
     const std::uint64_t expected_total = has_content_length
         ? static_cast<std::uint64_t>(content_length) : 0;
+    // Reject an oversized response before writing its body. The streaming
+    // max_bytes check below remains necessary for missing or dishonest headers.
+    if (has_content_length && expected_total > max_bytes) ok = false;
     const auto report_progress = [&](std::uint64_t received) {
         if (progress) {
             try { progress(received, expected_total); } catch (...) {}
