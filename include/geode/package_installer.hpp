@@ -29,6 +29,7 @@ namespace geode {
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
     std::string& error,
-    const std::function<void(const std::string&)>& progress = {});
+    const std::function<void(const std::string&)>& progress = {},
+    const std::atomic_bool* cancel = nullptr);
 
 } // namespace geode
