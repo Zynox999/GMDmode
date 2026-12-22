@@ -5,6 +5,9 @@
 #include "geode/mod_manager.hpp"
 #include "geode/native_mod_loader.hpp"
 #include "geode/package_integrity.hpp"
+#include "geode/package_installer.hpp"
+
+#include <zlib.h>
 
 #include <filesystem>
 #include <fstream>
@@ -385,6 +388,79 @@ void test_enable_and_disable(const std::filesystem::path& root) {
 }
 
 
+
+void write_test_zip(const std::filesystem::path& path,
+                    const std::string& entry_name,
+                    const std::string& contents) {
+    std::vector<unsigned char> bytes;
+    const auto put16 = [&bytes](std::uint16_t value) {
+        bytes.push_back(static_cast<unsigned char>(value));
+        bytes.push_back(static_cast<unsigned char>(value >> 8));
+    };
+    const auto put32 = [&bytes](std::uint32_t value) {
+        for (int shift = 0; shift < 32; shift += 8)
+            bytes.push_back(static_cast<unsigned char>(value >> shift));
+    };
+    const auto crc = static_cast<std::uint32_t>(
+        crc32(0L, reinterpret_cast<const Bytef*>(contents.data()),
+              static_cast<uInt>(contents.size())));
+    put32(0x04034b50u); put16(20); put16(0); put16(0); put16(0); put16(0);
+    put32(crc); put32(static_cast<std::uint32_t>(contents.size()));
+    put32(static_cast<std::uint32_t>(contents.size()));
+    put16(static_cast<std::uint16_t>(entry_name.size())); put16(0);
+    bytes.insert(bytes.end(), entry_name.begin(), entry_name.end());
+    bytes.insert(bytes.end(), contents.begin(), contents.end());
+    const auto central_offset = static_cast<std::uint32_t>(bytes.size());
+    put32(0x02014b50u); put16(20); put16(20); put16(0); put16(0); put16(0); put16(0);
+    put32(crc); put32(static_cast<std::uint32_t>(contents.size()));
+    put32(static_cast<std::uint32_t>(contents.size()));
+    put16(static_cast<std::uint16_t>(entry_name.size()));
+    put16(0); put16(0); put16(0); put16(0); put32(0); put32(0);
+    bytes.insert(bytes.end(), entry_name.begin(), entry_name.end());
+    const auto central_size = static_cast<std::uint32_t>(bytes.size()) - central_offset;
+    put32(0x06054b50u); put16(0); put16(0); put16(1); put16(1);
+    put32(central_size); put32(central_offset); put16(0);
+    std::ofstream output(path, std::ios::binary);
+    output.write(reinterpret_cast<const char*>(bytes.data()),
+                 static_cast<std::streamsize>(bytes.size()));
+    if (!output) throw std::runtime_error("Could not write test ZIP.");
+}
+
+void test_catalog_package_install(const std::filesystem::path& root) {
+    const auto staging_parent = root / "staging";
+    std::filesystem::create_directories(staging_parent);
+    const auto archive = root / "catalog-package.zip";
+    write_test_zip(archive, "mod.ini",
+        "id=sample.catalogzip\n"
+        "name=Catalog ZIP Mod\n"
+        "version=1.4.0\n"
+        "enabled=true\n");
+    geode::CatalogEntry entry;
+    entry.id = "sample.catalogzip";
+    entry.name = "Catalog ZIP Mod";
+    entry.version = "1.4.0";
+
+    geode::ModManager manager(root / "managed-mods");
+    std::string error;
+    require(geode::install_catalog_package_from_archive(
+                entry, archive, manager, staging_parent, error),
+            "A matching catalog ZIP package should install: " + error);
+    const auto mods = manager.discover();
+    require(mods.size() == 1 && mods[0].id == entry.id,
+            "Catalog ZIP package should appear in installed mods.");
+    require(!mods[0].enabled,
+            "Catalog ZIP installation must force the mod to disabled state.");
+    require(std::filesystem::is_empty(staging_parent),
+            "Successful package installation should clean its staging directory.");
+
+    entry.version = "9.9.9";
+    require(!geode::install_catalog_package_from_archive(
+                entry, archive, manager, staging_parent, error),
+            "A package whose version differs from the catalog must be rejected.");
+    require(std::filesystem::is_empty(staging_parent),
+            "Rejected package should clean its staging directory.");
+}
+
 void test_install_and_remove(const std::filesystem::path& root) {
     const auto source = root / "package";
     const auto managed = root / "managed-mods";
@@ -497,6 +573,7 @@ int main(int argc, char** argv) {
         test_discovery_and_metadata(root / "discovery");
         test_enable_and_disable(root / "toggle");
         test_install_and_remove(root / "install-remove");
+        test_catalog_package_install(root / "catalog-package");
         test_invalid_ids_versions_and_duplicates(root / "validation");
         test_missing_and_incomplete_mods(root / "invalid");
 #ifdef _WIN32
