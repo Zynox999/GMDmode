@@ -1,6 +1,7 @@
 #include "geode/archive_reader.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <fstream>
 #include <iterator>
@@ -178,8 +179,13 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
                             const std::filesystem::path& staging_directory,
                             const std::vector<ZipArchiveEntry>& entries,
                             std::string& error,
-                            const ArchiveExtractionLimits& limits) {
+                            const ArchiveExtractionLimits& limits,
+                            const std::atomic_bool* cancel) {
     error.clear();
+    const auto is_cancelled = [&]() {
+        return cancel && cancel->load(std::memory_order_relaxed);
+    };
+    if (is_cancelled()) { error = "Installation cancelled."; return false; }
     std::vector<ZipArchiveEntry> verified_entries;
     if (!read_zip_directory(archive, verified_entries, error, limits)) return false;
     if (verified_entries.size() != entries.size()) {
@@ -239,6 +245,10 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
     if (!input) { error = "Could not reopen ZIP archive."; cleanup(); return false; }
     std::array<unsigned char, 64 * 1024> buffer{};
     for (const auto& entry : safe_entries) {
+        if (is_cancelled()) {
+            error = "Installation cancelled.";
+            cleanup(); return false;
+        }
         std::string relative_name = entry.info.path;
         std::replace(relative_name.begin(), relative_name.end(), '\\', '/');
         std::filesystem::path relative(relative_name);
@@ -266,6 +276,10 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
         if (entry.info.compression_method == 0) {
             std::uint64_t remaining = entry.info.uncompressed_size;
             while (remaining > 0) {
+                if (is_cancelled()) {
+                    error = "Installation cancelled.";
+                    output.close(); cleanup(); return false;
+                }
                 const auto amount = static_cast<std::size_t>((std::min)(
                     remaining, static_cast<std::uint64_t>(buffer.size())));
                 input.read(reinterpret_cast<char*>(buffer.data()), static_cast<std::streamsize>(amount));
@@ -293,6 +307,11 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
             int status = Z_OK;
             bool inflate_ok = true;
             while (status != Z_STREAM_END) {
+                if (is_cancelled()) {
+                    error = "Installation cancelled.";
+                    inflate_ok = false;
+                    break;
+                }
                 if (stream.avail_in == 0 && compressed_remaining > 0) {
                     const auto amount = static_cast<std::size_t>((std::min)(
                         compressed_remaining, static_cast<std::uint64_t>(compressed_buffer.size())));
@@ -357,6 +376,10 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
             error = "ZIP entry CRC32 verification failed.";
             cleanup(); return false;
         }
+    }
+    if (is_cancelled()) {
+        error = "Installation cancelled.";
+        cleanup(); return false;
     }
     return true;
 }
