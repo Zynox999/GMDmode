@@ -122,6 +122,48 @@ void test_zip_directory_reader(const std::filesystem::path& root) {
             "Extracted ZIP file should contain the original data.");
     std::filesystem::remove_all(staging);
 
+    // Raw Deflate ZIP containing "hello".
+    std::vector<unsigned char> deflated;
+    const auto d16 = [&deflated](std::uint16_t v) {
+        deflated.push_back(static_cast<unsigned char>(v));
+        deflated.push_back(static_cast<unsigned char>(v >> 8));
+    };
+    const auto d32 = [&deflated](std::uint32_t v) {
+        deflated.push_back(static_cast<unsigned char>(v));
+        deflated.push_back(static_cast<unsigned char>(v >> 8));
+        deflated.push_back(static_cast<unsigned char>(v >> 16));
+        deflated.push_back(static_cast<unsigned char>(v >> 24));
+    };
+    const std::string deflate_name = "hello.txt";
+    const unsigned char compressed_data[] = {0xcb, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00};
+    const std::uint32_t hello_crc = 0x3610a686u;
+    d32(0x04034b50u); d16(20); d16(0); d16(8); d16(0); d16(0);
+    d32(hello_crc); d32(7); d32(5); d16(static_cast<std::uint16_t>(deflate_name.size())); d16(0);
+    deflated.insert(deflated.end(), deflate_name.begin(), deflate_name.end());
+    deflated.insert(deflated.end(), std::begin(compressed_data), std::end(compressed_data));
+    const auto deflate_central_offset = static_cast<std::uint32_t>(deflated.size());
+    d32(0x02014b50u); d16(20); d16(20); d16(0); d16(8); d16(0); d16(0);
+    d32(hello_crc); d32(7); d32(5); d16(static_cast<std::uint16_t>(deflate_name.size()));
+    d16(0); d16(0); d16(0); d16(0); d32(0); d32(0);
+    deflated.insert(deflated.end(), deflate_name.begin(), deflate_name.end());
+    const auto deflate_central_size = static_cast<std::uint32_t>(deflated.size()) - deflate_central_offset;
+    d32(0x06054b50u); d16(0); d16(0); d16(1); d16(1);
+    d32(deflate_central_size); d32(deflate_central_offset); d16(0);
+    {
+        std::ofstream output(root / "deflate.zip", std::ios::binary);
+        output.write(reinterpret_cast<const char*>(deflated.data()),
+                     static_cast<std::streamsize>(deflated.size()));
+    }
+    std::vector<geode::ZipArchiveEntry> deflate_entries;
+    require(geode::read_zip_directory(root / "deflate.zip", deflate_entries, error),
+            "A valid Deflate ZIP archive should be parsed: " + error);
+    require(geode::extract_zip_to_staging(root / "deflate.zip", root / "deflate-staging",
+                                           deflate_entries, error),
+            "Deflate ZIP entry should extract and pass CRC32: " + error);
+    require(read_file(root / "deflate-staging" / "hello.txt") == "hello",
+            "Deflate extraction should reproduce the original file content.");
+    std::filesystem::remove_all(root / "deflate-staging");
+
     auto corrupted = zip;
     corrupted[30 + name.size()] = 'z';
     {
