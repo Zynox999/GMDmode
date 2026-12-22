@@ -44,9 +44,21 @@ avoid interrupting its filesystem changes.
 **Status:** documented in [INTEGRATION.md](INTEGRATION.md) and
 [MOD_API.md](MOD_API.md). The support matrix explicitly marks Geometry Dash
 runtime integration, Geode package compatibility, and GMDmode Android/iOS
-integration as not implemented. The document records upstream Geode platform
-information as external context, not as a GMDmode capability.
+integration as not implemented. Upstream Geode platform information is
+external context, not a GMDmode capability.
 
 **Acceptance criteria:** documentation separates implemented manager features
 from proposed game integration. No game or platform compatibility is claimed
 without a reproducible test.
+
+## Stage 13.19 — Native loader lifecycle hardening
+
+- Keep the API and UI documentation aligned with actual startup, enable, and disable behavior.
+- Add Windows tests for disabled modules, missing DLLs, invalid module entry points, and failed initialization.
+- Verify that failed loads do not remain registered and that unload callbacks run exactly once.
+- Keep native module support explicitly Windows-only and separate from Geometry Dash integration.
+
+**Status:** in progress. The desktop UI already loads enabled modules at startup,
+loads on enable, unloads on disable, and rolls metadata state back when loading
+or saving fails. The current automated Windows test covers only the successful
+load/unload path; negative lifecycle cases remain to be added.
