@@ -15,5 +15,6 @@ namespace geode {
 [[nodiscard]] bool download_verified_package_https(const std::string& url,
     const std::string& expected_sha256,
     const std::filesystem::path& destination,
-    std::uint64_t max_bytes = 100ULL * 1024ULL * 1024ULL);
+    std::uint64_t max_bytes = 100ULL * 1024ULL * 1024ULL,
+    const std::function<void(std::uint64_t, std::uint64_t)>& progress = {});
 } // namespace geode
