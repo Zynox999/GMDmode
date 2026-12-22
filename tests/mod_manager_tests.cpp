@@ -1,3 +1,4 @@
+#include "geode/archive_reader.hpp"
 #include "geode/archive_safety.hpp"
 #include "geode/catalog.hpp"
 #include "geode/logger.hpp"
@@ -65,6 +66,19 @@ void test_sha256_file(const std::filesystem::path& root) {
     require(!geode::is_allowed_package_url("https://github.com:444/file.zip"), "Nonstandard HTTPS ports must be rejected.");
 }
 
+
+void test_zip_directory_reader(const std::filesystem::path& root) {
+    const auto archive = root / "malformed.zip";
+    write_file(archive, "not a zip archive");
+    std::vector<geode::ZipArchiveEntry> entries;
+    std::string error;
+    require(!geode::read_zip_directory(archive, entries, error),
+            "A malformed ZIP file must be rejected.");
+    require(entries.empty(), "Failed ZIP parsing must not expose partial entries.");
+    require(!error.empty(), "ZIP parser should explain malformed input.");
+    require(!geode::read_zip_directory(root / "missing.zip", entries, error),
+            "A missing ZIP file must be rejected.");
+}
 
 void test_archive_safety_validation() {
     std::string error;
@@ -375,6 +389,7 @@ int main(int argc, char** argv) {
         std::filesystem::create_directories(root);
 
         test_archive_safety_validation();
+        test_zip_directory_reader(root);
         test_catalog_loading(root / "catalog-tests");
         test_sha256_file(root / "integrity");
         test_logging(root / "logger");
