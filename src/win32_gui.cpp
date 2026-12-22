@@ -41,6 +41,7 @@ constexpr int ID_CATALOG_DETAILS = 1014;
 constexpr int ID_CATALOG_UPDATE = 1015;
 constexpr int ID_CATALOG_INSTALL = 1016;
 constexpr UINT WM_CATALOG_INSTALL_DONE = WM_APP + 1;
+constexpr UINT WM_CATALOG_INSTALL_PROGRESS = WM_APP + 2;
 
 struct CatalogInstallResult { bool success = false; std::wstring error; };
 
@@ -58,6 +59,7 @@ HWND g_catalog_window = nullptr;
 HWND g_catalog_search = nullptr;
 HWND g_catalog_list = nullptr;
 HWND g_catalog_details = nullptr;
+HWND g_catalog_status = nullptr;
 HFONT g_font = nullptr;
 HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
@@ -275,9 +277,8 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_details = make(L"EDIT", L"",
             WS_BORDER | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
             424, 88, 340, 330, ID_CATALOG_DETAILS);
-        make(L"STATIC",
-            L"Packages require a verified URL and SHA-256 before installation.",
-            0, 16, 438, 720, 24, 0);
+        make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 720, 24, 0);
+        g_catalog_status = make(L"STATIC", L"Ready", 0, 16, 466, 720, 24, 1017);
         refresh_catalog_list();
         return 0;
     }
@@ -350,7 +351,12 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                     try {
                         std::string error;
                         result->success = geode::install_catalog_package(
-                            entry, g_manager, staging_parent, error);
+                            entry, g_manager, staging_parent, error,
+                            [window](const std::string& phase) {
+                                auto* status = new std::wstring(widen(phase));
+                                if (!PostMessageW(window, WM_CATALOG_INSTALL_PROGRESS, 0,
+                                                  reinterpret_cast<LPARAM>(status))) delete status;
+                            });
                         result->error = widen(error);
                     } catch (...) {
                         result->success = false;
@@ -370,6 +376,12 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             return 0;
         }
         return 0;
+    case WM_CATALOG_INSTALL_PROGRESS: {
+        std::unique_ptr<std::wstring> status(reinterpret_cast<std::wstring*>(lparam));
+        if (status && g_catalog_status && IsWindow(g_catalog_status))
+            SetWindowTextW(g_catalog_status, status->c_str());
+        return 0;
+    }
     case WM_CATALOG_INSTALL_DONE: {
         std::unique_ptr<CatalogInstallResult> result(
             reinterpret_cast<CatalogInstallResult*>(lparam));
@@ -378,6 +390,8 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
         if (g_main_window) EnableWindow(g_main_window, TRUE);
         EnableWindow(window, TRUE);
+        if (g_catalog_status && IsWindow(g_catalog_status))
+            SetWindowTextW(g_catalog_status, L"Ready");
         if (result && result->success) {
             refresh_catalog_list();
             refresh_list();
@@ -413,6 +427,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_search = nullptr;
         g_catalog_list = nullptr;
         g_catalog_details = nullptr;
+        g_catalog_status = nullptr;
         return 0;
     }
     return DefWindowProcW(window, message, wparam, lparam);
