@@ -238,6 +238,9 @@ bool download_package_https(const std::string& url, const std::filesystem::path&
         total += received;
         report_progress(total);
     }
+    // A successful HTTP status is not enough: when Content-Length is
+    // present, reject truncated or overlong bodies before publishing the file.
+    if (ok && has_content_length && total != expected_total) ok = false;
     if (output.is_open()) {
         output.flush();
         if (!output) ok = false;
