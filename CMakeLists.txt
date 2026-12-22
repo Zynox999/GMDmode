@@ -107,6 +107,18 @@ if(BUILD_TESTING)
             OUTPUT_NAME "example.reject"
         )
 
+        add_library(example_invalid_api_mod MODULE
+            tests/example_invalid_api_mod.cpp
+        )
+        target_include_directories(example_invalid_api_mod PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+        )
+        target_compile_definitions(example_invalid_api_mod PRIVATE GEODE_MOD_BUILD)
+        set_target_properties(example_invalid_api_mod PROPERTIES
+            PREFIX ""
+            OUTPUT_NAME "example.invalid_api"
+        )
+
         add_dependencies(geode_tests example_hello_mod)
 
         add_executable(native_loader_tests
@@ -117,10 +129,11 @@ if(BUILD_TESTING)
         target_include_directories(native_loader_tests PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/include
         )
-        add_dependencies(native_loader_tests example_hello_mod example_reject_mod)
+        add_dependencies(native_loader_tests example_hello_mod example_reject_mod example_invalid_api_mod)
         add_test(NAME NativeLoaderTests COMMAND native_loader_tests
             "$<TARGET_FILE:example_hello_mod>"
-            "$<TARGET_FILE:example_reject_mod>")
+            "$<TARGET_FILE:example_reject_mod>"
+            "$<TARGET_FILE:example_invalid_api_mod>")
         set_tests_properties(NativeLoaderTests PROPERTIES TIMEOUT 60)
     endif()
 
