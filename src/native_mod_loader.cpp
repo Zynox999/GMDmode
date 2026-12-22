@@ -2,7 +2,10 @@
 
 #include "geode/logger.hpp"
 
+#include <array>
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #ifdef _WIN32
@@ -22,6 +25,33 @@ void host_log(mod_api::LogLevel level, const char* message) {
     else if (level == mod_api::LogLevel::error) host_level = LogLevel::error;
     Logger::write(host_level, std::string("[mod] ") + message);
 }
+
+#ifdef _WIN32
+bool has_pe_signature(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) return false;
+    std::array<unsigned char, 64> dos_header{};
+    input.read(reinterpret_cast<char*>(dos_header.data()),
+               static_cast<std::streamsize>(dos_header.size()));
+    if (input.gcount() != static_cast<std::streamsize>(dos_header.size()) ||
+        dos_header[0] != 'M' || dos_header[1] != 'Z') return false;
+    const std::uint32_t pe_offset =
+        static_cast<std::uint32_t>(dos_header[0x3c]) |
+        (static_cast<std::uint32_t>(dos_header[0x3d]) << 8) |
+        (static_cast<std::uint32_t>(dos_header[0x3e]) << 16) |
+        (static_cast<std::uint32_t>(dos_header[0x3f]) << 24);
+    std::error_code error;
+    const auto file_size = std::filesystem::file_size(path, error);
+    if (error || file_size < 4 || pe_offset > file_size - 4) return false;
+    input.seekg(static_cast<std::streamoff>(pe_offset), std::ios::beg);
+    std::array<unsigned char, 4> signature{};
+    input.read(reinterpret_cast<char*>(signature.data()),
+               static_cast<std::streamsize>(signature.size()));
+    return input.gcount() == static_cast<std::streamsize>(signature.size()) &&
+           signature[0] == 'P' && signature[1] == 'E' &&
+           signature[2] == 0 && signature[3] == 0;
+}
+#endif
 
 } // namespace
 
@@ -45,6 +75,12 @@ bool NativeModLoader::load(const ModInfo& mod) {
     std::error_code error;
     if (!std::filesystem::is_regular_file(library_path, error) || error) {
         Logger::write(LogLevel::warning, "Native mod DLL was not found: " + mod.id);
+        return false;
+    }
+
+    // Reject obviously malformed files before asking Windows to map them.
+    if (!has_pe_signature(library_path)) {
+        Logger::write(LogLevel::error, "Native mod is not a valid PE image: " + mod.id);
         return false;
     }
 
