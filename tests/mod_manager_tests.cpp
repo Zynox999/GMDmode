@@ -118,6 +118,15 @@ void test_zip_directory_reader(const std::filesystem::path& root) {
     require(entries.size() == 1 && entries.front().info.path == "mod.ini" &&
             entries.front().crc32 == crc,
             "ZIP reader should expose validated central directory metadata.");
+    const auto cancelled_staging = root / "cancelled-zip-staging";
+    std::atomic_bool extraction_cancel{true};
+    require(!geode::extract_zip_to_staging(root / "valid.zip", cancelled_staging,
+                                            entries, error, {}, &extraction_cancel),
+            "A pre-cancelled extraction must stop before creating staging data.");
+    require(error == "Installation cancelled." &&
+            !std::filesystem::exists(cancelled_staging),
+            "Cancelled extraction must report cancellation and leave no staging directory.");
+
     const auto staging = root / "zip-staging";
     require(geode::extract_zip_to_staging(root / "valid.zip", staging, entries, error),
             "Stored ZIP entry should extract and pass CRC32: " + error);
