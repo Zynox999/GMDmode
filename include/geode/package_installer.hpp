@@ -3,6 +3,7 @@
 #include "geode/catalog.hpp"
 #include "geode/mod_manager.hpp"
 
+#include <atomic>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -18,7 +19,8 @@ namespace geode {
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
     std::string& error,
-    const std::function<void(const std::string&)>& progress = {});
+    const std::function<void(const std::string&)>& progress = {},
+    const std::atomic_bool* cancel = nullptr);
 
 // Downloads a catalog package with SHA-256 verification, then installs it.
 // Network download is currently supported on Windows only.
