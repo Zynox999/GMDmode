@@ -7,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <fstream>
+#include <algorithm>
 #include <system_error>
 #include <utility>
 
@@ -145,8 +146,20 @@ bool install_catalog_package(
 
     const auto archive = unique_path(staging_parent, ".gmdmode-download-", ".zip");
     if (progress) progress("Downloading package and checking SHA-256...");
+    const auto download_progress = [&](std::uint64_t received, std::uint64_t total) {
+        if (!progress) return;
+        std::string status = "Downloading package: " + std::to_string(received) + " bytes";
+        if (total > 0) {
+            const auto percent = std::min<std::uint64_t>(100, (received * 100) / total);
+            status = "Downloading package: " + std::to_string(percent) + "% (" +
+                std::to_string(received) + " / " + std::to_string(total) + " bytes)";
+        }
+        progress(status);
+    };
     if (!download_verified_package_https(catalog_entry.package_url,
-                                         catalog_entry.sha256, archive)) {
+                                         catalog_entry.sha256, archive,
+                                         100ULL * 1024ULL * 1024ULL,
+                                         download_progress)) {
         error = "Package download or SHA-256 verification failed.";
         std::filesystem::remove(archive, fs_error);
         return false;
