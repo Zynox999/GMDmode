@@ -218,7 +218,7 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
     std::array<unsigned char, 64 * 1024> buffer{};
     for (const auto& entry : entries) {
         std::string relative_name = entry.info.path;
-        std::replace(relative_name.begin(), relative_name.end(), '\\\\', '/');
+        std::replace(relative_name.begin(), relative_name.end(), '\\', '/');
         std::filesystem::path relative(relative_name);
         const auto output_path = staging_directory / relative;
         const auto normalized_root = std::filesystem::weakly_canonical(staging_directory, fs_error);
