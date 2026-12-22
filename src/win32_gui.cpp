@@ -11,10 +11,12 @@
 #include "geode/mod_info.hpp"
 #include "geode/mod_manager.hpp"
 #include "geode/native_mod_loader.hpp"
+#include "geode/package_installer.hpp"
 #include "geode/remote_catalog.hpp"
 #include "geode/version.hpp"
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -35,6 +37,7 @@ constexpr int ID_CATALOG_SEARCH = 1012;
 constexpr int ID_CATALOG_LIST = 1013;
 constexpr int ID_CATALOG_DETAILS = 1014;
 constexpr int ID_CATALOG_UPDATE = 1015;
+constexpr int ID_CATALOG_INSTALL = 1016;
 
 HINSTANCE g_instance = nullptr;
 HWND g_search = nullptr;
@@ -252,6 +255,8 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                 16, 44, 390, 30, ID_CATALOG_SEARCH);
         make(L"BUTTON", L"Update online", BS_PUSHBUTTON,
              420, 44, 150, 30, ID_CATALOG_UPDATE);
+        make(L"BUTTON", L"Install selected", BS_PUSHBUTTON,
+             585, 44, 165, 30, ID_CATALOG_INSTALL);
         g_catalog_list = make(L"LISTBOX", L"",
             WS_BORDER | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
             16, 88, 390, 330, ID_CATALOG_LIST);
@@ -259,7 +264,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             WS_BORDER | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
             424, 88, 340, 330, ID_CATALOG_DETAILS);
         make(L"STATIC",
-            L"This is a local metadata catalog. It does not download or execute files.",
+            L"Packages require a verified URL and SHA-256 before installation.",
             0, 16, 438, 720, 24, 0);
         refresh_catalog_list();
         return 0;
