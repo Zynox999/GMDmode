@@ -64,4 +64,14 @@ DLLs, invalid DLL images, a module that rejects initialization, successful
 loading, idempotent repeated loading, and repeated unload behavior.
 
 **Acceptance criteria:** implementation and Windows test coverage are in place.
-CI must pass before this stage is considered verified.
+**Verification:** Windows and Ubuntu CI both passed for the implementation and
+malformed-PE regression test (run `51087839805`).
+
+## Stage 13.20 — Native image boundary regression tests <in progress>
+
+- Cover malformed PE offsets and truncated DOS headers.
+- Verify invalid images are rejected before the operating-system loader is called.
+- Ensure rejected images are never registered as loaded.
+
+**Status:** malformed PE offset coverage is implemented and CI passed. A
+truncated-header regression test has now been added; its CI run is pending.
