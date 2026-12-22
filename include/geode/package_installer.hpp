@@ -26,6 +26,7 @@ namespace geode {
     const CatalogEntry& catalog_entry,
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
-    std::string& error);
+    std::string& error,
+    const std::function<void(const std::string&)>& progress = {});
 
 } // namespace geode
