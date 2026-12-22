@@ -108,7 +108,8 @@ bool verify_sha256_file(const std::filesystem::path& file, const std::string& ex
 
 bool download_verified_package_https(const std::string& url,
     const std::string& expected_sha256, const std::filesystem::path& destination,
-    std::uint64_t max_bytes) {
+    std::uint64_t max_bytes,
+    const std::function<void(std::uint64_t, std::uint64_t)>& progress) {
     if (!is_allowed_package_url(url) || expected_sha256.size() != 64 || max_bytes == 0)
         return false;
     for (const unsigned char c : expected_sha256) {
@@ -134,7 +135,7 @@ bool download_verified_package_https(const std::string& url,
     if (reservation == INVALID_HANDLE_VALUE) return false;
     CloseHandle(reservation);
 
-    bool ok = download_package_https(url, staging, max_bytes) &&
+    bool ok = download_package_https(url, staging, max_bytes, progress) &&
               verify_sha256_file(staging, expected_sha256);
     if (ok) {
         ok = MoveFileExW(staging.c_str(), destination.c_str(),
@@ -150,7 +151,8 @@ bool download_verified_package_https(const std::string& url,
 }
 
 bool download_package_https(const std::string& url, const std::filesystem::path& destination,
-                            std::uint64_t max_bytes) {
+                            std::uint64_t max_bytes,
+                            const std::function<void(std::uint64_t, std::uint64_t)>& progress) {
     if (!is_allowed_package_url(url) || max_bytes == 0) return false;
 #ifdef _WIN32
     if (url.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~:/?#[]@!$&'()*+,;=%") != std::string::npos)
@@ -203,7 +205,21 @@ bool download_package_https(const std::string& url, const std::filesystem::path&
         output.open(temporary, std::ios::binary | std::ios::trunc);
         ok = static_cast<bool>(output);
     }
+    DWORD content_length = 0;
+    DWORD content_length_size = sizeof(content_length);
+    const bool has_content_length = ok &&
+        WinHttpQueryHeaders(request, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
+            WINHTTP_HEADER_NAME_BY_INDEX, &content_length, &content_length_size,
+            WINHTTP_NO_HEADER_INDEX) != 0;
+    const std::uint64_t expected_total = has_content_length
+        ? static_cast<std::uint64_t>(content_length) : 0;
+    const auto report_progress = [&](std::uint64_t received) {
+        if (progress) {
+            try { progress(received, expected_total); } catch (...) {}
+        }
+    };
     std::uint64_t total = 0;
+    report_progress(0);
     while (ok) {
         DWORD available = 0;
         if (!WinHttpQueryDataAvailable(request, &available)) { ok = false; break; }
@@ -217,6 +233,7 @@ bool download_package_https(const std::string& url, const std::filesystem::path&
         output.write(chunk.data(), static_cast<std::streamsize>(received));
         if (!output) { ok = false; break; }
         total += received;
+        report_progress(total);
     }
     if (output.is_open()) {
         output.flush();
