@@ -115,6 +115,28 @@ void test_zip_directory_reader(const std::filesystem::path& root) {
     require(entries.size() == 1 && entries.front().info.path == "mod.ini" &&
             entries.front().crc32 == crc,
             "ZIP reader should expose validated central directory metadata.");
+    const auto staging = root / "zip-staging";
+    require(geode::extract_zip_to_staging(root / "valid.zip", staging, entries, error),
+            "Stored ZIP entry should extract and pass CRC32: " + error);
+    require(read_file(staging / "mod.ini") == "x",
+            "Extracted ZIP file should contain the original data.");
+    std::filesystem::remove_all(staging);
+
+    auto corrupted = zip;
+    corrupted[zip.size() - central_size - 1] = 'z';
+    {
+        std::ofstream output(root / "corrupt.zip", std::ios::binary);
+        output.write(reinterpret_cast<const char*>(corrupted.data()),
+                     static_cast<std::streamsize>(corrupted.size()));
+    }
+    std::vector<geode::ZipArchiveEntry> corrupt_entries;
+    require(geode::read_zip_directory(root / "corrupt.zip", corrupt_entries, error),
+            "ZIP directory should parse before payload CRC is checked.");
+    require(!geode::extract_zip_to_staging(root / "corrupt.zip", root / "bad-staging",
+                                           corrupt_entries, error),
+            "Corrupted ZIP payload must fail CRC32 validation.");
+    require(!std::filesystem::exists(root / "bad-staging"),
+            "Failed extraction must remove the staging directory.");
 }
 
 void test_archive_safety_validation() {
