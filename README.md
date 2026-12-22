@@ -73,7 +73,7 @@ Validation rules:
 - Versions must contain at least two numeric components separated by dots, for example `1.0` or `1.2.3`.
 - IDs must be unique. Duplicate entries are skipped with a warning.
 
-The `enabled` field is a catalog flag only at this stage.
+The `enabled` field is saved in `mod.ini`. In the Windows manager, enabling a mod attempts to load its trusted DLL into the GMDmode process; disabling it unloads the module. This is not Geometry Dash runtime integration.
 
 ## Project layout
 
