@@ -10,6 +10,10 @@
 
 namespace {
 
+void progress(const char* message) {
+    std::cerr << "[NativeLoaderTests] " << message << std::endl;
+}
+
 void require(bool condition, const std::string& message) {
     if (!condition) throw std::runtime_error(message);
 }
@@ -43,10 +47,9 @@ int main(int argc, char** argv) {
         require(argc == 3, "NativeLoaderTests expects the success and reject DLL paths.");
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
-
         geode::NativeModLoader loader;
 
-        // Disabled modules must be rejected before any DLL is loaded.
+        progress("checking disabled module");
         const auto disabled_dir = root / "disabled";
         copy_fixture(argv[1], disabled_dir / "bin" / "disabled.mod.dll");
         auto disabled = make_mod(disabled_dir, "disabled.mod", false);
@@ -54,13 +57,13 @@ int main(int argc, char** argv) {
         require(!loader.is_loaded(disabled.id),
                 "A disabled module must not be registered as loaded.");
 
-        // A missing DLL must fail without changing loader state.
+        progress("checking missing DLL");
         auto missing = make_mod(root / "missing", "missing.mod");
         require(!loader.load(missing), "A missing module DLL must be rejected.");
         require(!loader.is_loaded(missing.id),
                 "A missing module must not be registered as loaded.");
 
-        // A file that is not a Windows DLL must fail cleanly.
+        progress("checking invalid DLL image");
         const auto invalid_dir = root / "invalid";
         const auto invalid_dll = invalid_dir / "bin" / "invalid.mod.dll";
         std::filesystem::create_directories(invalid_dll.parent_path());
@@ -73,7 +76,7 @@ int main(int argc, char** argv) {
         require(!loader.is_loaded(invalid.id),
                 "An invalid DLL image must not be registered as loaded.");
 
-        // A valid module whose on_load callback returns false must be released.
+        progress("checking module initialization rejection");
         const auto reject_dir = root / "reject";
         copy_fixture(argv[2], reject_dir / "bin" / "reject.mod.dll");
         auto reject = make_mod(reject_dir, "reject.mod");
@@ -81,19 +84,26 @@ int main(int argc, char** argv) {
         require(!loader.is_loaded(reject.id),
                 "A module that rejects initialization must not remain registered.");
 
-        // A valid module should load once, unload once, and leave no registry entry.
+        progress("checking successful module load");
         const auto success_dir = root / "success";
         copy_fixture(argv[1], success_dir / "bin" / "success.mod.dll");
         auto success = make_mod(success_dir, "success.mod");
         require(loader.load(success), "A valid native module should load.");
         require(loader.is_loaded(success.id), "A loaded module should be registered.");
+
+        progress("checking repeated load");
         require(loader.load(success), "Loading an already-loaded module should be idempotent.");
+
+        progress("checking unload");
         require(loader.unload(success.id), "A loaded module should unload.");
         require(!loader.is_loaded(success.id),
                 "An unloaded module must no longer be registered.");
+
+        progress("checking repeated unload");
         require(!loader.unload(success.id),
                 "A second unload must report that the module is not loaded.");
 
+        progress("cleaning temporary files");
         std::filesystem::remove_all(root);
         std::cout << "All native loader lifecycle tests passed.\n";
         return 0;
