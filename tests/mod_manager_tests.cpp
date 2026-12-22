@@ -442,6 +442,15 @@ void test_catalog_package_install(const std::filesystem::path& root) {
 
     geode::ModManager manager(root / "managed-mods");
     std::string error;
+    std::atomic_bool cancel{true};
+    require(!geode::install_catalog_package_from_archive(
+                entry, archive, manager, staging_parent, error, {}, &cancel),
+            "A pre-cancelled package install must stop before extraction.");
+    require(error == "Installation cancelled.",
+            "Cancelled package installation should report a distinct cancellation result.");
+    require(std::filesystem::is_empty(staging_parent),
+            "Cancellation before extraction must not leave staging files.");
+    cancel.store(false);
     require(geode::install_catalog_package_from_archive(
                 entry, archive, manager, staging_parent, error),
             "A matching catalog ZIP package should install: " + error);
