@@ -69,7 +69,8 @@ bool install_catalog_package_from_archive(
     const std::filesystem::path& archive,
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
-    std::string& error) {
+    std::string& error,
+    const std::function<void(const std::string&)>& progress) {
     error.clear();
     std::error_code fs_error;
     const auto parent_status = std::filesystem::symlink_status(staging_parent, fs_error);
@@ -85,9 +86,11 @@ bool install_catalog_package_from_archive(
         return false;
     }
 
+    if (progress) progress("Validating archive...");
     std::vector<ZipArchiveEntry> entries;
     if (!read_zip_directory(archive, entries, error)) return false;
 
+    if (progress) progress("Extracting package...");
     const auto staging = unique_path(staging_parent, ".gmdmode-stage-", "");
     if (!extract_zip_to_staging(archive, staging, entries, error)) return false;
 
@@ -109,6 +112,7 @@ bool install_catalog_package_from_archive(
         return false;
     }
 
+    if (progress) progress("Installing mod...");
     if (!manager.install_from_directory(staging)) {
         error = "The extracted package failed mod installation validation.";
         cleanup();
@@ -124,7 +128,8 @@ bool install_catalog_package(
     const CatalogEntry& catalog_entry,
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
-    std::string& error) {
+    std::string& error,
+    const std::function<void(const std::string&)>& progress) {
     error.clear();
     if (!valid_catalog_package(catalog_entry)) {
         error = "Catalog package URL or SHA-256 metadata is invalid.";
@@ -139,6 +144,7 @@ bool install_catalog_package(
     }
 
     const auto archive = unique_path(staging_parent, ".gmdmode-download-", ".zip");
+    if (progress) progress("Downloading package and checking SHA-256...");
     if (!download_verified_package_https(catalog_entry.package_url,
                                          catalog_entry.sha256, archive)) {
         error = "Package download or SHA-256 verification failed.";
@@ -147,7 +153,7 @@ bool install_catalog_package(
     }
 
     const bool installed = install_catalog_package_from_archive(
-        catalog_entry, archive, manager, staging_parent, error);
+        catalog_entry, archive, manager, staging_parent, error, progress);
     std::filesystem::remove(archive, fs_error);
     return installed;
 }
