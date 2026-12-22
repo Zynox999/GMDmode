@@ -7,6 +7,7 @@
 #include <limits>
 #include <string>
 #include <vector>
+#include <zlib.h>
 
 namespace geode {
 namespace {
@@ -204,11 +205,12 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
     for (const auto& entry : safe_entries) metadata.push_back(entry.info);
     if (!validate_archive_entries(metadata, error, limits)) return false;
     for (const auto& entry : safe_entries) {
-        if (entry.info.compression_method != 0) {
-            error = "Deflate ZIP entries are not supported by this extraction step.";
+        if (entry.info.compression_method != 0 && entry.info.compression_method != 8) {
+            error = "ZIP entry uses an unsupported compression method.";
             return false;
         }
-        if (entry.info.compressed_size != entry.info.uncompressed_size) {
+        if (entry.info.compression_method == 0 &&
+            entry.info.compressed_size != entry.info.uncompressed_size) {
             error = "Stored ZIP entry has inconsistent sizes.";
             return false;
         }
@@ -260,18 +262,95 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
         if (!output) { error = "Could not create an extracted ZIP file."; cleanup(); return false; }
         input.clear();
         input.seekg(static_cast<std::streamoff>(entry.data_offset), std::ios::beg);
-        std::uint64_t remaining = entry.info.uncompressed_size;
         std::uint32_t crc = 0;
-        while (remaining > 0) {
-            const auto amount = static_cast<std::size_t>((std::min)(remaining, static_cast<std::uint64_t>(buffer.size())));
-            input.read(reinterpret_cast<char*>(buffer.data()), static_cast<std::streamsize>(amount));
-            if (input.gcount() != static_cast<std::streamsize>(amount)) {
-                error = "ZIP entry data is truncated."; output.close(); cleanup(); return false;
+        if (entry.info.compression_method == 0) {
+            std::uint64_t remaining = entry.info.uncompressed_size;
+            while (remaining > 0) {
+                const auto amount = static_cast<std::size_t>((std::min)(
+                    remaining, static_cast<std::uint64_t>(buffer.size())));
+                input.read(reinterpret_cast<char*>(buffer.data()), static_cast<std::streamsize>(amount));
+                if (input.gcount() != static_cast<std::streamsize>(amount)) {
+                    error = "ZIP entry data is truncated.";
+                    output.close(); cleanup(); return false;
+                }
+                output.write(reinterpret_cast<const char*>(buffer.data()), static_cast<std::streamsize>(amount));
+                if (!output) {
+                    error = "Could not write an extracted ZIP file.";
+                    output.close(); cleanup(); return false;
+                }
+                crc = zip_crc32_update(crc, buffer.data(), amount);
+                remaining -= amount;
             }
-            output.write(reinterpret_cast<const char*>(buffer.data()), static_cast<std::streamsize>(amount));
-            if (!output) { error = "Could not write an extracted ZIP file."; output.close(); cleanup(); return false; }
-            crc = zip_crc32_update(crc, buffer.data(), amount);
-            remaining -= amount;
+        } else {
+            z_stream stream{};
+            if (inflateInit2(&stream, -MAX_WBITS) != Z_OK) {
+                error = "Could not initialize the Deflate decompressor.";
+                output.close(); cleanup(); return false;
+            }
+            std::array<unsigned char, 64 * 1024> compressed_buffer{};
+            std::uint64_t compressed_remaining = entry.info.compressed_size;
+            std::uint64_t produced_total = 0;
+            int status = Z_OK;
+            bool inflate_ok = true;
+            while (status != Z_STREAM_END) {
+                if (stream.avail_in == 0 && compressed_remaining > 0) {
+                    const auto amount = static_cast<std::size_t>((std::min)(
+                        compressed_remaining, static_cast<std::uint64_t>(compressed_buffer.size())));
+                    input.read(reinterpret_cast<char*>(compressed_buffer.data()),
+                               static_cast<std::streamsize>(amount));
+                    if (input.gcount() != static_cast<std::streamsize>(amount)) {
+                        error = "Deflate ZIP entry data is truncated.";
+                        inflate_ok = false;
+                        break;
+                    }
+                    stream.next_in = compressed_buffer.data();
+                    stream.avail_in = static_cast<uInt>(amount);
+                    compressed_remaining -= amount;
+                }
+
+                stream.next_out = buffer.data();
+                stream.avail_out = static_cast<uInt>(buffer.size());
+                const auto before_in = stream.total_in;
+                status = inflate(&stream, Z_NO_FLUSH);
+                const auto produced = buffer.size() - stream.avail_out;
+                if (produced > 0) {
+                    if (produced_total > entry.info.uncompressed_size ||
+                        produced > entry.info.uncompressed_size - produced_total) {
+                        error = "Deflate ZIP entry exceeded its declared output size.";
+                        inflate_ok = false;
+                        break;
+                    }
+                    output.write(reinterpret_cast<const char*>(buffer.data()),
+                                 static_cast<std::streamsize>(produced));
+                    if (!output) {
+                        error = "Could not write an extracted ZIP file.";
+                        inflate_ok = false;
+                        break;
+                    }
+                    crc = zip_crc32_update(crc, buffer.data(), produced);
+                    produced_total += produced;
+                }
+                if (status != Z_OK && status != Z_STREAM_END) {
+                    error = "Deflate ZIP entry is invalid or incomplete.";
+                    inflate_ok = false;
+                    break;
+                }
+                if (status != Z_STREAM_END && produced == 0 &&
+                    stream.total_in == before_in &&
+                    stream.avail_in == 0 && compressed_remaining == 0) {
+                    error = "Deflate ZIP entry ended before the stream was complete.";
+                    inflate_ok = false;
+                    break;
+                }
+            }
+            const bool exact_stream = status == Z_STREAM_END &&
+                stream.total_in == entry.info.compressed_size &&
+                produced_total == entry.info.uncompressed_size;
+            inflateEnd(&stream);
+            if (!inflate_ok || !exact_stream) {
+                if (error.empty()) error = "Deflate ZIP entry size or stream boundary mismatch.";
+                output.close(); cleanup(); return false;
+            }
         }
         output.close();
         if (!output || crc != entry.crc32) {
