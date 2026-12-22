@@ -179,11 +179,31 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
                             std::string& error,
                             const ArchiveExtractionLimits& limits) {
     error.clear();
+    std::vector<ZipArchiveEntry> verified_entries;
+    if (!read_zip_directory(archive, verified_entries, error, limits)) return false;
+    if (verified_entries.size() != entries.size()) {
+        error = "ZIP entry list does not match the archive.";
+        return false;
+    }
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const auto& supplied = entries[i];
+        const auto& verified = verified_entries[i];
+        if (supplied.info.path != verified.info.path ||
+            supplied.info.compressed_size != verified.info.compressed_size ||
+            supplied.info.uncompressed_size != verified.info.uncompressed_size ||
+            supplied.info.compression_method != verified.info.compression_method ||
+            supplied.crc32 != verified.crc32 ||
+            supplied.data_offset != verified.data_offset) {
+            error = "ZIP entry metadata does not match the archive.";
+            return false;
+        }
+    }
+    const auto& safe_entries = verified_entries;
     std::vector<ArchiveEntryInfo> metadata;
-    metadata.reserve(entries.size());
-    for (const auto& entry : entries) metadata.push_back(entry.info);
+    metadata.reserve(safe_entries.size());
+    for (const auto& entry : safe_entries) metadata.push_back(entry.info);
     if (!validate_archive_entries(metadata, error, limits)) return false;
-    for (const auto& entry : entries) {
+    for (const auto& entry : safe_entries) {
         if (entry.info.compression_method != 0) {
             error = "Deflate ZIP entries are not supported by this extraction step.";
             return false;
@@ -216,7 +236,7 @@ bool extract_zip_to_staging(const std::filesystem::path& archive,
     std::ifstream input(archive, std::ios::binary);
     if (!input) { error = "Could not reopen ZIP archive."; cleanup(); return false; }
     std::array<unsigned char, 64 * 1024> buffer{};
-    for (const auto& entry : entries) {
+    for (const auto& entry : safe_entries) {
         std::string relative_name = entry.info.path;
         std::replace(relative_name.begin(), relative_name.end(), '\\', '/');
         std::filesystem::path relative(relative_name);
