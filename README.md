@@ -4,18 +4,19 @@ A custom Geometry Dash mod-loader project for Windows, written in C++17.
 
 ## Current status
 
-The project currently contains an early development shell and a metadata manager:
+The project is an early-stage Windows mod manager and package-installation prototype. It currently includes:
 
-- Native Windows desktop interface with a searchable mod list
-- Mod details and enable/disable controls
-- CMake-based C++17 project
-- Console interface retained on non-Windows platforms
-- Mod metadata validation and duplicate ID detection
-- Safer metadata updates using a temporary file and replacement
-- Automated ModManager tests with CTest
-- GitHub Actions build and test workflow
+- Native Windows desktop interface with searchable installed mods and a mod catalog
+- Mod metadata validation, installation from folders, and safe removal
+- Online catalog metadata refresh over HTTPS
+- Catalog package downloads with SHA-256 verification
+- ZIP archive preflight checks and safe extraction to a staging directory
+- Package manifest validation against catalog ID and version
+- Background package installation with download progress and a graphical progress bar
+- Native DLL module loading through the project's own module interface
+- Logging and automated CTest coverage
 
-**Important:** this is not yet a working Geometry Dash mod loader. The Windows interface can browse catalog entries and change the `enabled` value in each `mod.ini` file. It does not load DLLs, execute mod code, or integrate with Geometry Dash.
+**Important:** the native DLL loader currently loads modules into the GMDmode process. It is not yet integrated with Geometry Dash and does not establish compatibility with the game. Treat native DLL mods as trusted code only.
 
 ## Build on Windows
 
