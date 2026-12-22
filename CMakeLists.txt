@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(GEODE_COMMON_SOURCES
+    src/archive_reader.cpp
     src/archive_safety.cpp
     src/catalog.cpp
     src/logger.cpp
