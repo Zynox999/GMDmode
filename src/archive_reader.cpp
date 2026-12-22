@@ -38,13 +38,14 @@ bool read_zip_directory(const std::filesystem::path& archive,
     std::ifstream input(archive, std::ios::binary);
     if (!input) { error = "Could not open ZIP archive."; return false; }
     input.seekg(0, std::ios::end);
-    const auto end = input.tellg();
-    if (end < 22) { error = "ZIP archive is too small."; return false; }
-    if (static_cast<unsigned long long>(end) >
+    const auto end_position = input.tellg();
+    const auto end_offset = static_cast<std::streamoff>(end_position);
+    if (end_offset < 22) { error = "ZIP archive is too small."; return false; }
+    if (static_cast<unsigned long long>(end_offset) >
         static_cast<unsigned long long>(std::numeric_limits<std::size_t>::max())) {
         error = "ZIP archive is too large for this platform."; return false;
     }
-    const auto file_size = static_cast<std::size_t>(end);
+    const auto file_size = static_cast<std::size_t>(end_offset);
     const auto tail_size = (std::min)(file_size, static_cast<std::size_t>(65557));
     std::vector<unsigned char> bytes(tail_size);
     input.seekg(static_cast<std::streamoff>(file_size - tail_size), std::ios::beg);
@@ -124,11 +125,17 @@ bool read_zip_directory(const std::filesystem::path& archive,
         if (!input || u32(std::vector<unsigned char>(local.begin(), local.end()), 0) != LOCAL) {
             error = "ZIP local file header is missing or malformed."; entries.clear(); return false;
         }
-        const auto local_name_len = static_cast<std::uint16_t>(local[26] | (local[27] << 8));
-        const auto local_extra_len = static_cast<std::uint16_t>(local[28] | (local[29] << 8));
+        const auto local_bytes = std::vector<unsigned char>(local.begin(), local.end());
+        const auto local_flags = u16(local_bytes, 6);
+        const auto local_method = u16(local_bytes, 8);
+        const auto local_name_len = u16(local_bytes, 26);
+        const auto local_extra_len = u16(local_bytes, 28);
+        const auto data_offset = static_cast<std::size_t>(local_offset) + 30u +
+            static_cast<std::size_t>(local_name_len) + static_cast<std::size_t>(local_extra_len);
         if (!range_ok(file_size, static_cast<std::size_t>(local_offset) + 30,
                       static_cast<std::size_t>(local_name_len) + local_extra_len) ||
-            local_name_len != name_len) {
+            !range_ok(file_size, data_offset, compressed) || data_offset + compressed > central_offset ||
+            local_name_len != name_len || local_flags != flags || local_method != method) {
             error = "ZIP local and central headers disagree."; entries.clear(); return false;
         }
         std::string local_name(local_name_len, '\0');
