@@ -49,6 +49,12 @@ version and a logging callback. A module should reject unsupported API versions.
 - Calls `on_load`; if it fails, the DLL is immediately released.
 - Calls `on_unload` before releasing a loaded DLL.
 - Uses restricted Windows DLL dependency search flags.
+- The desktop UI loads enabled modules once during initial list discovery.
+- The Enable button saves the enabled state and attempts to load the module.
+  If loading fails, it rolls the enabled state back to disabled.
+- The Disable button unloads a loaded module before saving the disabled state.
+  If metadata saving fails, it attempts to restore the loaded state.
+- The UI displays whether the selected module is loaded in the GMDmode process.
 
 ## ABI and trust
 
@@ -62,10 +68,10 @@ version and a logging callback. A module should reject unsupported API versions.
 
 ## Current limitations
 
-The loader is an initial Windows-only implementation. It is not yet connected
-to the GUI's Enable/Disable button and does not automatically load every
-enabled mod at startup. It does not integrate with Geometry Dash and does not
-claim compatibility with Geode packages.
+The loader is Windows-only. The current host API exposes logging but no
+Geometry Dash or Cocos2d functionality. It does not integrate with Geometry
+Dash and does not claim compatibility with Geode packages. A successful
+GMDmode module load proves only that the GMDmode module lifecycle succeeded.
 
 ## Native loader test
 
