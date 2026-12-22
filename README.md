@@ -16,7 +16,9 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Native DLL module loading through the project's own module interface
 - Logging and automated CTest coverage
 
-**Important:** the native DLL loader currently loads modules into the GMDmode process. It is not yet integrated with Geometry Dash and does not establish compatibility with the game. Treat native DLL mods as trusted code only.
+**Important:** the native DLL loader currently loads modules into the GMDmode process. It is not yet integrated with Geometry Dash and does not establish compatibility with the game or Geode packages. Treat native DLL mods as trusted code only.
+
+See [Geometry Dash Integration Boundary](docs/INTEGRATION.md) for the current support matrix and requirements for any future game-facing integration.
 
 ## Build on Windows
 
@@ -76,10 +78,10 @@ The `enabled` field is a catalog flag only at this stage.
 ## Project layout
 
 - `src/` — application source files
-- `include/geode/` — project headers
+- `include/geode/` — application headers
 - `mods/` — mod folders and metadata
 - `docs/` — developer documentation
 - `tests/` — automated tests for the metadata manager
 
-
-See [Native Mod API](docs/MOD_API.md) for the first draft of the native module interface.\n\nSee [Development Roadmap](docs/ROADMAP.md) for the next three planned stages.
+See [Native Mod API](docs/MOD_API.md) for the first draft of the native module interface.
+See [Development Roadmap](docs/ROADMAP.md) for the development plan.
