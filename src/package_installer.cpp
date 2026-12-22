@@ -71,8 +71,13 @@ bool install_catalog_package_from_archive(
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
     std::string& error,
-    const std::function<void(const std::string&)>& progress) {
+    const std::function<void(const std::string&)>& progress,
+    const std::atomic_bool* cancel) {
     error.clear();
+    if (cancel && cancel->load(std::memory_order_relaxed)) {
+        error = "Installation cancelled.";
+        return false;
+    }
     std::error_code fs_error;
     const auto parent_status = std::filesystem::symlink_status(staging_parent, fs_error);
     if (fs_error || !std::filesystem::is_directory(parent_status) ||
@@ -87,10 +92,12 @@ bool install_catalog_package_from_archive(
         return false;
     }
 
+    if (cancel && cancel->load(std::memory_order_relaxed)) { error = "Installation cancelled."; return false; }
     if (progress) progress("Validating archive...");
     std::vector<ZipArchiveEntry> entries;
     if (!read_zip_directory(archive, entries, error)) return false;
 
+    if (cancel && cancel->load(std::memory_order_relaxed)) { error = "Installation cancelled."; return false; }
     if (progress) progress("Extracting package...");
     const auto staging = unique_path(staging_parent, ".gmdmode-stage-", "");
     if (!extract_zip_to_staging(archive, staging, entries, error)) return false;
@@ -113,6 +120,11 @@ bool install_catalog_package_from_archive(
         return false;
     }
 
+    if (cancel && cancel->load(std::memory_order_relaxed)) {
+        error = "Installation cancelled.";
+        cleanup();
+        return false;
+    }
     if (progress) progress("Installing mod...");
     if (!manager.install_from_directory(staging)) {
         error = "The extracted package failed mod installation validation.";
@@ -130,8 +142,10 @@ bool install_catalog_package(
     const ModManager& manager,
     const std::filesystem::path& staging_parent,
     std::string& error,
-    const std::function<void(const std::string&)>& progress) {
+    const std::function<void(const std::string&)>& progress,
+    const std::atomic_bool* cancel) {
     error.clear();
+    if (cancel && cancel->load(std::memory_order_relaxed)) { error = "Installation cancelled."; return false; }
     if (!valid_catalog_package(catalog_entry)) {
         error = "Catalog package URL or SHA-256 metadata is invalid.";
         return false;
@@ -159,14 +173,15 @@ bool install_catalog_package(
     if (!download_verified_package_https(catalog_entry.package_url,
                                          catalog_entry.sha256, archive,
                                          100ULL * 1024ULL * 1024ULL,
-                                         download_progress)) {
-        error = "Package download or SHA-256 verification failed.";
+                                         download_progress, cancel)) {
+        error = (cancel && cancel->load(std::memory_order_relaxed))
+            ? "Installation cancelled." : "Package download or SHA-256 verification failed.";
         std::filesystem::remove(archive, fs_error);
         return false;
     }
 
     const bool installed = install_catalog_package_from_archive(
-        catalog_entry, archive, manager, staging_parent, error, progress);
+        catalog_entry, archive, manager, staging_parent, error, progress, cancel);
     std::filesystem::remove(archive, fs_error);
     return installed;
 }
