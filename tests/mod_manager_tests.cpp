@@ -78,6 +78,43 @@ void test_zip_directory_reader(const std::filesystem::path& root) {
     require(!error.empty(), "ZIP parser should explain malformed input.");
     require(!geode::read_zip_directory(root / "missing.zip", entries, error),
             "A missing ZIP file must be rejected.");
+
+    // Minimal valid single-entry stored ZIP containing mod.ini with one byte.
+    std::vector<unsigned char> zip;
+    const auto put16 = [&zip](std::uint16_t v) {
+        zip.push_back(static_cast<unsigned char>(v));
+        zip.push_back(static_cast<unsigned char>(v >> 8));
+    };
+    const auto put32 = [&zip](std::uint32_t v) {
+        zip.push_back(static_cast<unsigned char>(v));
+        zip.push_back(static_cast<unsigned char>(v >> 8));
+        zip.push_back(static_cast<unsigned char>(v >> 16));
+        zip.push_back(static_cast<unsigned char>(v >> 24));
+    };
+    const std::string name = "mod.ini";
+    const std::string data = "x";
+    const std::uint32_t crc = 0x8cdc1683u;
+    put32(0x04034b50u); put16(20); put16(0); put16(0); put16(0); put16(0);
+    put32(crc); put32(1); put32(1); put16(7); put16(0);
+    zip.insert(zip.end(), name.begin(), name.end());
+    zip.insert(zip.end(), data.begin(), data.end());
+    const auto central_offset = static_cast<std::uint32_t>(zip.size());
+    put32(0x02014b50u); put16(20); put16(20); put16(0); put16(0); put16(0); put16(0);
+    put32(crc); put32(1); put32(1); put16(7); put16(0); put16(0); put16(0); put16(0);
+    put32(0); put32(0);
+    zip.insert(zip.end(), name.begin(), name.end());
+    const auto central_size = static_cast<std::uint32_t>(zip.size()) - central_offset;
+    put32(0x06054b50u); put16(0); put16(0); put16(1); put16(1);
+    put32(central_size); put32(central_offset); put16(0);
+    {
+        std::ofstream output(root / "valid.zip", std::ios::binary);
+        output.write(reinterpret_cast<const char*>(zip.data()), static_cast<std::streamsize>(zip.size()));
+    }
+    require(geode::read_zip_directory(root / "valid.zip", entries, error),
+            "A valid stored ZIP archive should be parsed successfully: " + error);
+    require(entries.size() == 1 && entries.front().info.path == "mod.ini" &&
+            entries.front().crc32 == crc,
+            "ZIP reader should expose validated central directory metadata.");
 }
 
 void test_archive_safety_validation() {
