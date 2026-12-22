@@ -1,0 +1,31 @@
+# GMDmode Roadmap
+
+This roadmap lists the next three development stages. Items are planned, not implemented, until their code and tests are merged.
+
+## Stage 13.16 — Cancellable package downloads
+
+- Add a cancellation token to the HTTPS download and verified-download APIs.
+- Check cancellation between network reads and stop promptly when requested.
+- Remove partial `.part` files and verification staging files after cancellation.
+- Propagate cancellation through the package installer and report it separately from download errors.
+- Add a Cancel control to the catalog installation window while keeping that control responsive during background work.
+
+**Acceptance criteria:** cancelling a download leaves no partial archive, does not install the package, restores the interface, and does not block application shutdown indefinitely.
+
+## Stage 13.17 — Cancellable extraction and installation
+
+- Propagate the same cancellation token through archive extraction and package installation.
+- Check cancellation between archive entries and before the final install operation.
+- Clean up temporary extraction directories on cancellation.
+- Ensure cancellation cannot leave a half-installed mod directory or overwrite an existing mod.
+
+**Acceptance criteria:** cancellation during extraction removes staging data and leaves the installed-mod directory unchanged.
+
+## Stage 13.18 — Runtime integration research and compatibility boundary
+
+- Document the current native module API and the fact that modules load into the GMDmode process.
+- Research the supported, legitimate integration options for Geometry Dash without assuming that the existing loader is game-compatible.
+- Define a separate integration test plan and explicit compatibility requirements before implementing any game-facing loader.
+- Keep the standalone manager usable when game integration is unavailable.
+
+**Acceptance criteria:** documentation clearly separates working manager features from proposed game integration, and no feature is described as Geometry Dash-compatible without a reproducible test.
