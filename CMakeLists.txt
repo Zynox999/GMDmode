@@ -36,7 +36,7 @@ if(WIN32)
         src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
-    target_link_libraries(geode PRIVATE comctl32 ole32 shell32 winhttp bcrypt ZLIB::ZLIB)
+    target_link_libraries(geode PRIVATE comctl32 ole32 shell32 winhttp bcrypt zlibstatic)
 else()
     find_package(OpenSSL REQUIRED)
     add_executable(geode
@@ -44,7 +44,7 @@ else()
         src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
-    target_link_libraries(geode PRIVATE OpenSSL::Crypto ZLIB::ZLIB)
+    target_link_libraries(geode PRIVATE OpenSSL::Crypto zlibstatic)
 endif()
 
 target_include_directories(geode PRIVATE
@@ -70,9 +70,9 @@ if(BUILD_TESTING)
     )
 
     if(WIN32)
-        target_link_libraries(geode_tests PRIVATE winhttp bcrypt ZLIB::ZLIB)
+        target_link_libraries(geode_tests PRIVATE winhttp bcrypt zlibstatic)
     else()
-        target_link_libraries(geode_tests PRIVATE OpenSSL::Crypto ZLIB::ZLIB)
+        target_link_libraries(geode_tests PRIVATE OpenSSL::Crypto zlibstatic)
     endif()
 
     if(MSVC)
