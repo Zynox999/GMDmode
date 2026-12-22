@@ -17,7 +17,9 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -38,8 +40,14 @@ constexpr int ID_CATALOG_LIST = 1013;
 constexpr int ID_CATALOG_DETAILS = 1014;
 constexpr int ID_CATALOG_UPDATE = 1015;
 constexpr int ID_CATALOG_INSTALL = 1016;
+constexpr UINT WM_CATALOG_INSTALL_DONE = WM_APP + 1;
+
+struct CatalogInstallResult { bool success = false; std::wstring error; };
 
 HINSTANCE g_instance = nullptr;
+HWND g_main_window = nullptr;
+std::thread g_catalog_install_thread;
+bool g_catalog_install_running = false;
 HWND g_search = nullptr;
 HWND g_list = nullptr;
 HWND g_toggle = nullptr;
@@ -331,25 +339,59 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                             L"GMDmode", MB_OK | MB_ICONWARNING);
                 return 0;
             }
+            if (g_catalog_install_running) return 0;
+            g_catalog_install_running = true;
+            EnableWindow(window, FALSE);
+            if (g_main_window) EnableWindow(g_main_window, FALSE);
             SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32514)));
-            std::string error;
-            const bool success = geode::install_catalog_package(
-                entry, g_manager, staging_parent, error);
-            SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
-            if (success) {
-                refresh_catalog_list();
-                refresh_list();
-                MessageBoxW(window,
-                    L"Mod installed successfully. It remains disabled until you enable it.",
-                    L"GMDmode", MB_OK | MB_ICONINFORMATION);
-            } else {
-                const std::wstring message = L"Package installation failed:\r\n" + widen(error);
-                MessageBoxW(window, message.c_str(), L"GMDmode",
-                            MB_OK | MB_ICONWARNING);
+            try {
+                g_catalog_install_thread = std::thread([entry, staging_parent, window]() {
+                    auto* result = new CatalogInstallResult;
+                    try {
+                        std::string error;
+                        result->success = geode::install_catalog_package(
+                            entry, g_manager, staging_parent, error);
+                        result->error = widen(error);
+                    } catch (...) {
+                        result->success = false;
+                        result->error = L"Unexpected error during package installation.";
+                    }
+                    if (!PostMessageW(window, WM_CATALOG_INSTALL_DONE, 0,
+                                      reinterpret_cast<LPARAM>(result))) delete result;
+                });
+            } catch (...) {
+                g_catalog_install_running = false;
+                EnableWindow(window, TRUE);
+                if (g_main_window) EnableWindow(g_main_window, TRUE);
+                SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
+                MessageBoxW(window, L"Could not start the background installer.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
             }
             return 0;
         }
         return 0;
+    case WM_CATALOG_INSTALL_DONE: {
+        std::unique_ptr<CatalogInstallResult> result(
+            reinterpret_cast<CatalogInstallResult*>(lparam));
+        if (g_catalog_install_thread.joinable()) g_catalog_install_thread.join();
+        g_catalog_install_running = false;
+        SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
+        if (g_main_window) EnableWindow(g_main_window, TRUE);
+        EnableWindow(window, TRUE);
+        if (result && result->success) {
+            refresh_catalog_list();
+            refresh_list();
+            MessageBoxW(window,
+                L"Mod installed successfully. It remains disabled until you enable it.",
+                L"GMDmode", MB_OK | MB_ICONINFORMATION);
+        } else {
+            const std::wstring message = L"Package installation failed:\r\n" +
+                (result ? result->error : L"Installer returned no result.");
+            MessageBoxW(window, message.c_str(), L"GMDmode",
+                        MB_OK | MB_ICONWARNING);
+        }
+        return 0;
+    }
     case WM_CTLCOLOREDIT:
     case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLORSTATIC: {
@@ -359,6 +401,11 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         return reinterpret_cast<LRESULT>(g_background);
     }
     case WM_CLOSE:
+        if (g_catalog_install_running) {
+            MessageBoxW(window, L"Please wait for the current installation to finish.",
+                        L"GMDmode", MB_OK | MB_ICONINFORMATION);
+            return 0;
+        }
         DestroyWindow(window);
         return 0;
     case WM_DESTROY:
@@ -631,6 +678,14 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         SetBkColor(dc, RGB(29, 32, 39));
         return reinterpret_cast<LRESULT>(g_background);
     }
+    case WM_CLOSE:
+        if (g_catalog_install_running) {
+            MessageBoxW(window, L"Please wait for the current installation to finish.",
+                        L"GMDmode", MB_OK | MB_ICONINFORMATION);
+            return 0;
+        }
+        DestroyWindow(window);
+        return 0;
     case WM_DESTROY:
         geode::Logger::write(geode::LogLevel::info, "GMDmode is shutting down.");
         if (g_log_window && IsWindow(g_log_window)) DestroyWindow(g_log_window);
@@ -701,6 +756,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
         return 1;
     }
 
+    g_main_window = window;
     ShowWindow(window, show_command);
     UpdateWindow(window);
 
