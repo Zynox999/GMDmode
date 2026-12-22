@@ -95,7 +95,32 @@ if(BUILD_TESTING)
             OUTPUT_NAME "example.hello"
         )
 
+        add_library(example_reject_mod MODULE
+            tests/example_reject_mod.cpp
+        )
+        target_include_directories(example_reject_mod PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+        )
+        target_compile_definitions(example_reject_mod PRIVATE GEODE_MOD_BUILD)
+        set_target_properties(example_reject_mod PROPERTIES
+            PREFIX ""
+            OUTPUT_NAME "example.reject"
+        )
+
         add_dependencies(geode_tests example_hello_mod)
+
+        add_executable(native_loader_tests
+            tests/native_loader_negative_tests.cpp
+            src/native_mod_loader.cpp
+            src/logger.cpp
+        )
+        target_include_directories(native_loader_tests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+        )
+        add_dependencies(native_loader_tests example_hello_mod example_reject_mod)
+        add_test(NAME NativeLoaderTests COMMAND native_loader_tests
+            "$<TARGET_FILE:example_hello_mod>"
+            "$<TARGET_FILE:example_reject_mod>")
     endif()
 
     if(WIN32)
