@@ -147,6 +147,7 @@ bool read_zip_directory(const std::filesystem::path& archive,
         item.info = {name, compressed, uncompressed, method, directory, symlink, encrypted};
         item.crc32 = crc;
         item.local_header_offset = local_offset;
+        item.data_offset = data_offset;
         entries.push_back(std::move(item));
         p += record_size;
     }
@@ -156,6 +157,108 @@ bool read_zip_directory(const std::filesystem::path& archive,
     metadata.reserve(entries.size());
     for (const auto& entry : entries) metadata.push_back(entry.info);
     if (!validate_archive_entries(metadata, error, limits)) { entries.clear(); return false; }
+    return true;
+}
+
+
+namespace {
+std::uint32_t zip_crc32_update(std::uint32_t crc, const unsigned char* data, std::size_t size) {
+    crc = ~crc;
+    for (std::size_t i = 0; i < size; ++i) {
+        crc ^= data[i];
+        for (int bit = 0; bit < 8; ++bit)
+            crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+    }
+    return ~crc;
+}
+}
+
+bool extract_zip_to_staging(const std::filesystem::path& archive,
+                            const std::filesystem::path& staging_directory,
+                            const std::vector<ZipArchiveEntry>& entries,
+                            std::string& error,
+                            const ArchiveExtractionLimits& limits) {
+    error.clear();
+    std::vector<ArchiveEntryInfo> metadata;
+    metadata.reserve(entries.size());
+    for (const auto& entry : entries) metadata.push_back(entry.info);
+    if (!validate_archive_entries(metadata, error, limits)) return false;
+    for (const auto& entry : entries) {
+        if (entry.info.compression_method != 0) {
+            error = "Deflate ZIP entries are not supported by this extraction step.";
+            return false;
+        }
+        if (entry.info.compressed_size != entry.info.uncompressed_size) {
+            error = "Stored ZIP entry has inconsistent sizes.";
+            return false;
+        }
+    }
+
+    std::error_code fs_error;
+    if (std::filesystem::exists(staging_directory, fs_error) || fs_error) {
+        error = "Staging directory must not already exist.";
+        return false;
+    }
+    const auto parent = staging_directory.parent_path();
+    if (parent.empty() || !std::filesystem::is_directory(parent, fs_error) || fs_error) {
+        error = "Staging directory parent must already exist.";
+        return false;
+    }
+    if (!std::filesystem::create_directory(staging_directory, fs_error) || fs_error) {
+        error = "Could not create ZIP staging directory.";
+        return false;
+    }
+    auto cleanup = [&]() {
+        std::error_code ignored;
+        std::filesystem::remove_all(staging_directory, ignored);
+    };
+
+    std::ifstream input(archive, std::ios::binary);
+    if (!input) { error = "Could not reopen ZIP archive."; cleanup(); return false; }
+    std::array<unsigned char, 64 * 1024> buffer{};
+    for (const auto& entry : entries) {
+        std::string relative_name = entry.info.path;
+        std::replace(relative_name.begin(), relative_name.end(), '\\\\', '/');
+        std::filesystem::path relative(relative_name);
+        const auto output_path = staging_directory / relative;
+        const auto normalized_root = std::filesystem::weakly_canonical(staging_directory, fs_error);
+        const auto normalized_parent = std::filesystem::weakly_canonical(output_path.parent_path(), fs_error);
+        if (fs_error || (normalized_parent != normalized_root &&
+            std::mismatch(normalized_root.begin(), normalized_root.end(),
+                          normalized_parent.begin(), normalized_parent.end()).first != normalized_root.end())) {
+            error = "ZIP entry resolves outside the staging directory.";
+            cleanup(); return false;
+        }
+        if (entry.info.is_directory) {
+            std::filesystem::create_directories(output_path, fs_error);
+            if (fs_error) { error = "Could not create a ZIP directory."; cleanup(); return false; }
+            continue;
+        }
+        std::filesystem::create_directories(output_path.parent_path(), fs_error);
+        if (fs_error) { error = "Could not create a ZIP entry parent directory."; cleanup(); return false; }
+        std::ofstream output(output_path, std::ios::binary | std::ios::trunc);
+        if (!output) { error = "Could not create an extracted ZIP file."; cleanup(); return false; }
+        input.clear();
+        input.seekg(static_cast<std::streamoff>(entry.data_offset), std::ios::beg);
+        std::uint64_t remaining = entry.info.uncompressed_size;
+        std::uint32_t crc = 0;
+        while (remaining > 0) {
+            const auto amount = static_cast<std::size_t>((std::min)(remaining, static_cast<std::uint64_t>(buffer.size())));
+            input.read(reinterpret_cast<char*>(buffer.data()), static_cast<std::streamsize>(amount));
+            if (input.gcount() != static_cast<std::streamsize>(amount)) {
+                error = "ZIP entry data is truncated."; output.close(); cleanup(); return false;
+            }
+            output.write(reinterpret_cast<const char*>(buffer.data()), static_cast<std::streamsize>(amount));
+            if (!output) { error = "Could not write an extracted ZIP file."; output.close(); cleanup(); return false; }
+            crc = zip_crc32_update(crc, buffer.data(), amount);
+            remaining -= amount;
+        }
+        output.close();
+        if (!output || crc != entry.crc32) {
+            error = "ZIP entry CRC32 verification failed.";
+            cleanup(); return false;
+        }
+    }
     return true;
 }
 
