@@ -123,7 +123,7 @@ void test_zip_directory_reader(const std::filesystem::path& root) {
     std::filesystem::remove_all(staging);
 
     auto corrupted = zip;
-    corrupted[zip.size() - central_size - 1] = 'z';
+    corrupted[30 + name.size()] = 'z';
     {
         std::ofstream output(root / "corrupt.zip", std::ios::binary);
         output.write(reinterpret_cast<const char*>(corrupted.data()),
