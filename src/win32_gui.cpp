@@ -281,11 +281,67 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         if (LOWORD(wparam) == ID_CATALOG_UPDATE) {
             if (geode::refresh_remote_catalog("catalog/index.ini")) {
                 refresh_catalog_list();
-                MessageBoxW(window, L"Online catalog metadata updated. No mod files were downloaded.",
+                MessageBoxW(window, L"Online catalog metadata updated.",
                             L"GMDmode", MB_OK | MB_ICONINFORMATION);
             } else {
                 MessageBoxW(window, L"Could not update the online catalog. The previous catalog was kept.",
                             L"GMDmode", MB_OK | MB_ICONWARNING);
+            }
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_CATALOG_INSTALL) {
+            const LRESULT selected = SendMessageW(g_catalog_list, LB_GETCURSEL, 0, 0);
+            if (selected == LB_ERR ||
+                static_cast<std::size_t>(selected) >= g_visible_catalog_entries.size()) {
+                MessageBoxW(window, L"Select a catalog mod first.", L"GMDmode",
+                            MB_OK | MB_ICONINFORMATION);
+                return 0;
+            }
+            const auto entry = g_visible_catalog_entries[static_cast<std::size_t>(selected)];
+            if (entry.package_url.empty() || entry.sha256.size() != 64) {
+                MessageBoxW(window,
+                    L"This entry has no verified package URL and SHA-256. It cannot be installed.",
+                    L"GMDmode", MB_OK | MB_ICONWARNING);
+                return 0;
+            }
+            const auto installed = g_manager.discover();
+            const auto existing = std::find_if(installed.begin(), installed.end(),
+                [&](const geode::ModInfo& mod) { return mod.id == entry.id; });
+            if (existing != installed.end()) {
+                MessageBoxW(window,
+                    L"A mod with this ID is already installed. Remove it before installing another version.",
+                    L"GMDmode", MB_OK | MB_ICONWARNING);
+                return 0;
+            }
+            std::error_code fs_error;
+            const auto temp_root = std::filesystem::temp_directory_path(fs_error);
+            if (fs_error) {
+                MessageBoxW(window, L"Could not locate the temporary directory.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
+                return 0;
+            }
+            const auto staging_parent = temp_root / "GMDmode-package-staging";
+            std::filesystem::create_directories(staging_parent, fs_error);
+            if (fs_error) {
+                MessageBoxW(window, L"Could not create a temporary staging directory.",
+                            L"GMDmode", MB_OK | MB_ICONWARNING);
+                return 0;
+            }
+            SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32514)));
+            std::string error;
+            const bool success = geode::install_catalog_package(
+                entry, g_manager, staging_parent, error);
+            SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
+            if (success) {
+                refresh_catalog_list();
+                refresh_list();
+                MessageBoxW(window,
+                    L"Mod installed successfully. It remains disabled until you enable it.",
+                    L"GMDmode", MB_OK | MB_ICONINFORMATION);
+            } else {
+                const std::wstring message = L"Package installation failed:\r\n" + widen(error);
+                MessageBoxW(window, message.c_str(), L"GMDmode",
+                            MB_OK | MB_ICONWARNING);
             }
             return 0;
         }
