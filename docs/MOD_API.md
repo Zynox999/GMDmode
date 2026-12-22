@@ -1,7 +1,13 @@
 # Native Mod API (v1)
 
 GMDmode includes an initial Windows DLL loader. It is a development foundation,
-not yet a Geometry Dash integration or a security sandbox.
+not a Geometry Dash integration or a security sandbox.
+
+**Important compatibility boundary:** this API belongs to GMDmode. The loader
+loads modules into the GMDmode process, not into Geometry Dash. It does not
+provide Geometry Dash or Cocos2d bindings, game hooks, or access to game
+internals. A DLL passing the GMDmode lifecycle test is not thereby a Geometry
+Dash mod.
 
 ## Package layout
 
@@ -57,9 +63,9 @@ version and a logging callback. A module should reject unsupported API versions.
 ## Current limitations
 
 The loader is an initial Windows-only implementation. It is not yet connected
-to the GUI's Enable/Disable button, does not automatically load every enabled
-mod at startup, and does not integrate with Geometry Dash. Those are later
-steps after a dedicated test DLL verifies the loader lifecycle.
+to the GUI's Enable/Disable button and does not automatically load every
+enabled mod at startup. It does not integrate with Geometry Dash and does not
+claim compatibility with Geode packages.
 
 ## Native loader test
 
@@ -78,3 +84,6 @@ ctest --test-dir build -C Release --output-on-failure
 
 The native DLL lifecycle test runs on Windows. Other platforms continue to run
 the portable mod-manager tests; native DLL loading is Windows-only at this stage.
+
+See [Geometry Dash Integration Boundary](INTEGRATION.md) for the researched
+platform context, current support matrix, and proposed game-integration tests.
