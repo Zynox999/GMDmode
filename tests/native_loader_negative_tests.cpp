@@ -97,6 +97,22 @@ int main(int argc, char** argv) {
         require(!loader.is_loaded(malformed.id),
                 "A malformed PE image must not be registered as loaded.");
 
+        progress("checking truncated DOS header");
+        const auto truncated_dir = root / "truncated";
+        const auto truncated_dll = truncated_dir / "bin" / "truncated.mod.dll";
+        std::filesystem::create_directories(truncated_dll.parent_path());
+        {
+            const std::array<unsigned char, 2> header{{'M', 'Z'}};
+            std::ofstream output(truncated_dll, std::ios::binary);
+            output.write(reinterpret_cast<const char*>(header.data()),
+                         static_cast<std::streamsize>(header.size()));
+        }
+        auto truncated = make_mod(truncated_dir, "truncated.mod");
+        require(!loader.load(truncated),
+                "A truncated DOS header must be rejected.");
+        require(!loader.is_loaded(truncated.id),
+                "A truncated PE image must not be registered as loaded.");
+
         progress("checking module initialization rejection");
         const auto reject_dir = root / "reject";
         copy_fixture(argv[2], reject_dir / "bin" / "reject.mod.dll");
