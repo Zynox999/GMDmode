@@ -119,3 +119,8 @@ remain future milestones.
 ## Catalog package installation UI
 
 On Windows, the Catalog window now includes an **Install selected** action. It is enabled for use with catalog entries that provide both an HTTPS package URL on the approved GitHub host list and a 64-character SHA-256 digest. Installation downloads and verifies the archive, validates and extracts it into a temporary staging directory, checks that the root `mod.ini` ID and version match the selected catalog entry, and installs it through the existing mod manager. Installed mods remain disabled until explicitly enabled. Existing mod IDs are not overwritten; remove an existing version before installing a replacement. The download and installation run on a background worker thread. The main and Catalog windows are temporarily disabled while the operation is active, then re-enabled when the worker posts its result; the UI refresh and completion message are handled on the window thread. Closing the application is deferred until the active installation finishes.
+
+
+## Catalog installation progress
+
+The Catalog window displays the current installation phase while the worker thread downloads and verifies the package, validates and extracts the archive, and installs the mod. UI updates are posted back to the window thread; the worker does not directly access window controls. The indicator reports phases rather than byte-level percentage because the current HTTPS downloader does not expose a reliable content-length progress stream.
