@@ -27,6 +27,7 @@ set(GEODE_COMMON_SOURCES
     src/logger.cpp
     src/mod_manager.cpp
     src/package_integrity.cpp
+    src/package_installer.cpp
     src/native_mod_loader.cpp
 )
 
