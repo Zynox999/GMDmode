@@ -17,6 +17,7 @@
 #include "geode/version.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -41,15 +42,17 @@ constexpr int ID_CATALOG_LIST = 1013;
 constexpr int ID_CATALOG_DETAILS = 1014;
 constexpr int ID_CATALOG_UPDATE = 1015;
 constexpr int ID_CATALOG_INSTALL = 1016;
+constexpr int ID_CATALOG_CANCEL = 1019;
 constexpr UINT WM_CATALOG_INSTALL_DONE = WM_APP + 1;
 constexpr UINT WM_CATALOG_INSTALL_PROGRESS = WM_APP + 2;
 
-struct CatalogInstallResult { bool success = false; std::wstring error; };
+struct CatalogInstallResult { bool success = false; bool cancelled = false; std::wstring error; };
 
 HINSTANCE g_instance = nullptr;
 HWND g_main_window = nullptr;
 std::thread g_catalog_install_thread;
 bool g_catalog_install_running = false;
+std::atomic_bool g_catalog_install_cancel{false};
 HWND g_search = nullptr;
 HWND g_list = nullptr;
 HWND g_toggle = nullptr;
@@ -62,6 +65,7 @@ HWND g_catalog_list = nullptr;
 HWND g_catalog_details = nullptr;
 HWND g_catalog_status = nullptr;
 HWND g_catalog_progress = nullptr;
+HWND g_catalog_cancel = nullptr;
 HFONT g_font = nullptr;
 HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
@@ -285,10 +289,19 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                   16, 492, 748, 16, 1018);
         SendMessageW(g_catalog_progress, PBM_SETRANGE, 0, MAKELPARAM(0, 100));
         SendMessageW(g_catalog_progress, PBM_SETPOS, 0, 0);
+        g_catalog_cancel = make(L"BUTTON", L"Cancel install", BS_PUSHBUTTON,
+                                650, 516, 114, 30, ID_CATALOG_CANCEL);
+        EnableWindow(g_catalog_cancel, FALSE);
         refresh_catalog_list();
         return 0;
     }
     case WM_COMMAND:
+        if (LOWORD(wparam) == ID_CATALOG_CANCEL && g_catalog_install_running) {
+            g_catalog_install_cancel.store(true, std::memory_order_relaxed);
+            if (g_catalog_status) SetWindowTextW(g_catalog_status, L"Cancelling download...");
+            if (g_catalog_cancel) EnableWindow(g_catalog_cancel, FALSE);
+            return 0;
+        }
         if (LOWORD(wparam) == ID_CATALOG_SEARCH && HIWORD(wparam) == EN_CHANGE) {
             refresh_catalog_list();
             return 0;
@@ -348,7 +361,14 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             }
             if (g_catalog_install_running) return 0;
             g_catalog_install_running = true;
-            EnableWindow(window, FALSE);
+            g_catalog_install_cancel.store(false, std::memory_order_relaxed);
+            EnableWindow(g_catalog_search, FALSE);
+            EnableWindow(g_catalog_list, FALSE);
+            EnableWindow(g_catalog_details, FALSE);
+            EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), FALSE);
+            EnableWindow(GetDlgItem(window, ID_CATALOG_INSTALL), FALSE);
+            EnableWindow(g_catalog_cancel, TRUE);
+            SetWindowTextW(g_catalog_cancel, L"Cancel install");
             if (g_main_window) EnableWindow(g_main_window, FALSE);
             SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32514)));
             try {
@@ -362,7 +382,8 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                 auto* status = new std::wstring(widen(phase));
                                 if (!PostMessageW(window, WM_CATALOG_INSTALL_PROGRESS, 0,
                                                   reinterpret_cast<LPARAM>(status))) delete status;
-                            });
+                            }, &g_catalog_install_cancel);
+                        result->cancelled = g_catalog_install_cancel.load(std::memory_order_relaxed);
                         result->error = widen(error);
                     } catch (...) {
                         result->success = false;
@@ -373,7 +394,12 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                 });
             } catch (...) {
                 g_catalog_install_running = false;
-                EnableWindow(window, TRUE);
+                EnableWindow(g_catalog_search, TRUE);
+                EnableWindow(g_catalog_list, TRUE);
+                EnableWindow(g_catalog_details, TRUE);
+                EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), TRUE);
+                EnableWindow(GetDlgItem(window, ID_CATALOG_INSTALL), TRUE);
+                EnableWindow(g_catalog_cancel, FALSE);
                 if (g_main_window) EnableWindow(g_main_window, TRUE);
                 SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
                 MessageBoxW(window, L"Could not start the background installer.",
@@ -418,14 +444,22 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_install_running = false;
         SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
         if (g_main_window) EnableWindow(g_main_window, TRUE);
-        EnableWindow(window, TRUE);
+        EnableWindow(g_catalog_search, TRUE);
+        EnableWindow(g_catalog_list, TRUE);
+        EnableWindow(g_catalog_details, TRUE);
+        EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), TRUE);
+        EnableWindow(GetDlgItem(window, ID_CATALOG_INSTALL), TRUE);
+        EnableWindow(g_catalog_cancel, FALSE);
         if (g_catalog_status && IsWindow(g_catalog_status))
             SetWindowTextW(g_catalog_status, L"Ready");
         if (g_catalog_progress && IsWindow(g_catalog_progress)) {
             SendMessageW(g_catalog_progress, PBM_SETMARQUEE, FALSE, 0);
             SendMessageW(g_catalog_progress, PBM_SETPOS, result && result->success ? 100 : 0, 0);
         }
-        if (result && result->success) {
+        if (result && result->cancelled) {
+            if (g_catalog_status) SetWindowTextW(g_catalog_status, L"Installation cancelled");
+            if (g_catalog_progress) SendMessageW(g_catalog_progress, PBM_SETPOS, 0, 0);
+        } else if (result && result->success) {
             refresh_catalog_list();
             refresh_list();
             MessageBoxW(window,
@@ -461,6 +495,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_list = nullptr;
         g_catalog_details = nullptr;
         g_catalog_status = nullptr;
+        g_catalog_cancel = nullptr;
         return 0;
     }
     return DefWindowProcW(window, message, wparam, lparam);
