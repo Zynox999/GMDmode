@@ -73,5 +73,17 @@ malformed-PE regression test (run `51087839805`).
 - Verify invalid images are rejected before the operating-system loader is called.
 - Ensure rejected images are never registered as loaded.
 
-**Status:** malformed PE offset coverage is implemented and CI passed. A
-truncated-header regression test has now been added; its CI run is pending.
+**Status:** malformed PE offset and truncated DOS-header regression tests are
+implemented. Windows and Ubuntu CI passed for both (run
+`51088293381`).
+
+
+## Stage 13.21 — Native API structure validation tests <in progress>
+
+- Build a test DLL that exports the expected entry point but returns an
+  undersized API structure.
+- Verify the loader rejects it before calling module callbacks.
+- Verify rejected modules are not registered as loaded.
+
+**Status:** added the invalid-API fixture and a Windows regression test.
+CI verification is pending.
