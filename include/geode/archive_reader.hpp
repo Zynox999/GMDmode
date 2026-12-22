@@ -2,6 +2,7 @@
 
 #include "geode/archive_safety.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -22,7 +23,8 @@ struct ZipArchiveEntry {
     const std::filesystem::path& archive,
     std::vector<ZipArchiveEntry>& entries,
     std::string& error,
-    const ArchiveExtractionLimits& limits = {});
+    const ArchiveExtractionLimits& limits = {},
+    const std::atomic_bool* cancel = nullptr);
 
 // Extracts Stored and Deflate entries into a new staging directory.
 // Output sizes, compression ratios and CRC32 values are checked. The staging
