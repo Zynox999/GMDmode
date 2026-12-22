@@ -10,6 +10,16 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+include(FetchContent)
+FetchContent_Declare(
+    zlib
+    GIT_REPOSITORY https://github.com/madler/zlib.git
+    GIT_TAG v1.3.1
+    GIT_SHALLOW TRUE
+)
+set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(zlib)
+
 set(GEODE_COMMON_SOURCES
     src/archive_reader.cpp
     src/archive_safety.cpp
@@ -26,7 +36,7 @@ if(WIN32)
         src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
-    target_link_libraries(geode PRIVATE comctl32 ole32 shell32 winhttp bcrypt)
+    target_link_libraries(geode PRIVATE comctl32 ole32 shell32 winhttp bcrypt ZLIB::ZLIB)
 else()
     find_package(OpenSSL REQUIRED)
     add_executable(geode
@@ -34,7 +44,7 @@ else()
         src/remote_catalog.cpp
         ${GEODE_COMMON_SOURCES}
     )
-    target_link_libraries(geode PRIVATE OpenSSL::Crypto)
+    target_link_libraries(geode PRIVATE OpenSSL::Crypto ZLIB::ZLIB)
 endif()
 
 target_include_directories(geode PRIVATE
@@ -60,9 +70,9 @@ if(BUILD_TESTING)
     )
 
     if(WIN32)
-        target_link_libraries(geode_tests PRIVATE winhttp bcrypt)
+        target_link_libraries(geode_tests PRIVATE winhttp bcrypt ZLIB::ZLIB)
     else()
-        target_link_libraries(geode_tests PRIVATE OpenSSL::Crypto)
+        target_link_libraries(geode_tests PRIVATE OpenSSL::Crypto ZLIB::ZLIB)
     endif()
 
     if(MSVC)
