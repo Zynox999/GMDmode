@@ -2,6 +2,7 @@
 #include "geode/mod_info.hpp"
 #include "geode/native_mod_loader.hpp"
 
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -75,6 +76,26 @@ int main(int argc, char** argv) {
         require(!loader.load(invalid), "An invalid DLL image must be rejected.");
         require(!loader.is_loaded(invalid.id),
                 "An invalid DLL image must not be registered as loaded.");
+
+        progress("checking malformed PE header");
+        const auto malformed_dir = root / "malformed";
+        const auto malformed_dll = malformed_dir / "bin" / "malformed.mod.dll";
+        std::filesystem::create_directories(malformed_dll.parent_path());
+        {
+            std::array<unsigned char, 64> header{};
+            header[0] = 'M';
+            header[1] = 'Z';
+            // Point the PE header beyond the end of this deliberately short file.
+            header[0x3c] = 0x80;
+            std::ofstream output(malformed_dll, std::ios::binary);
+            output.write(reinterpret_cast<const char*>(header.data()),
+                         static_cast<std::streamsize>(header.size()));
+        }
+        auto malformed = make_mod(malformed_dir, "malformed.mod");
+        require(!loader.load(malformed),
+                "A PE header outside the file must be rejected.");
+        require(!loader.is_loaded(malformed.id),
+                "A malformed PE image must not be registered as loaded.");
 
         progress("checking module initialization rejection");
         const auto reject_dir = root / "reject";
