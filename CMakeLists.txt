@@ -121,6 +121,7 @@ if(BUILD_TESTING)
         add_test(NAME NativeLoaderTests COMMAND native_loader_tests
             "$<TARGET_FILE:example_hello_mod>"
             "$<TARGET_FILE:example_reject_mod>")
+        set_tests_properties(NativeLoaderTests PROPERTIES TIMEOUT 60)
     endif()
 
     if(WIN32)
@@ -128,4 +129,5 @@ if(BUILD_TESTING)
     else()
         add_test(NAME ModManagerTests COMMAND geode_tests)
     endif()
+    set_tests_properties(ModManagerTests PROPERTIES TIMEOUT 120)
 endif()
