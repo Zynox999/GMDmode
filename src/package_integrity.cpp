@@ -155,6 +155,7 @@ bool download_package_https(const std::string& url, const std::filesystem::path&
                             std::uint64_t max_bytes,
                             const std::function<void(std::uint64_t, std::uint64_t)>& progress,
                             const std::atomic_bool* cancel) {
+    if (cancel && cancel->load(std::memory_order_relaxed)) return false;
     if (!is_allowed_package_url(url) || max_bytes == 0) return false;
 #ifdef _WIN32
     if (url.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~:/?#[]@!$&'()*+,;=%") != std::string::npos)
