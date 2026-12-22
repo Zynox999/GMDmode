@@ -13,13 +13,24 @@ struct ZipArchiveEntry {
     ArchiveEntryInfo info;
     std::uint32_t crc32 = 0;
     std::uint32_t local_header_offset = 0;
+    std::uint64_t data_offset = 0;
 };
 
 // Reads and validates the ZIP central directory. ZIP64 and multi-disk archives
-// are deliberately rejected; no archive data is extracted by this function.
+// are deliberately rejected.
 [[nodiscard]] bool read_zip_directory(
     const std::filesystem::path& archive,
     std::vector<ZipArchiveEntry>& entries,
+    std::string& error,
+    const ArchiveExtractionLimits& limits = {});
+
+// Extracts validated stored (uncompressed) entries into a new, non-existing
+// staging directory. Deflate entries are rejected until the decompressor lands.
+// The staging directory is removed if any write or CRC check fails.
+[[nodiscard]] bool extract_zip_to_staging(
+    const std::filesystem::path& archive,
+    const std::filesystem::path& staging_directory,
+    const std::vector<ZipArchiveEntry>& entries,
     std::string& error,
     const ArchiveExtractionLimits& limits = {});
 
