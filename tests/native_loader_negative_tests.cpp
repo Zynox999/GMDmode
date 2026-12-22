@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
     const auto root = std::filesystem::temp_directory_path() /
                       "gmdmode_native_loader_tests";
     try {
-        require(argc == 3, "NativeLoaderTests expects the success and reject DLL paths.");
+        require(argc == 4, "NativeLoaderTests expects success, reject, and invalid API DLL paths.");
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
         geode::NativeModLoader loader;
@@ -120,6 +120,15 @@ int main(int argc, char** argv) {
         require(!loader.load(reject), "A module that rejects initialization must fail to load.");
         require(!loader.is_loaded(reject.id),
                 "A module that rejects initialization must not remain registered.");
+
+        progress("checking invalid module API structure");
+        const auto invalid_api_dir = root / "invalid-api";
+        copy_fixture(argv[3], invalid_api_dir / "bin" / "invalid.api.dll");
+        auto invalid_api = make_mod(invalid_api_dir, "invalid.api");
+        require(!loader.load(invalid_api),
+                "A module with an undersized API structure must be rejected.");
+        require(!loader.is_loaded(invalid_api.id),
+                "A module with an invalid API structure must not be registered.");
 
         progress("checking successful module load");
         const auto success_dir = root / "success";
