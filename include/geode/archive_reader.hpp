@@ -24,9 +24,9 @@ struct ZipArchiveEntry {
     std::string& error,
     const ArchiveExtractionLimits& limits = {});
 
-// Extracts validated stored (uncompressed) entries into a new, non-existing
-// staging directory. Deflate entries are rejected until the decompressor lands.
-// The staging directory is removed if any write or CRC check fails.
+// Extracts Stored and Deflate entries into a new staging directory.
+// Output sizes, compression ratios and CRC32 values are checked. The staging
+// directory is removed if any entry fails.
 [[nodiscard]] bool extract_zip_to_staging(
     const std::filesystem::path& archive,
     const std::filesystem::path& staging_directory,
