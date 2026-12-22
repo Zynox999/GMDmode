@@ -653,7 +653,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             if (!g_catalog_window || !IsWindow(g_catalog_window)) {
                 g_catalog_window = CreateWindowExW(WS_EX_TOOLWINDOW,
                     L"GMDmodeCatalogWindow", L"GMDmode — Mod Catalog",
-                    WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 800, 520,
+                    WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 800, 560,
                     window, nullptr, g_instance, nullptr);
             }
             if (g_catalog_window) {
