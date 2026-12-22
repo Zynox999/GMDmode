@@ -114,3 +114,8 @@ The native loader is a standalone Windows DLL loader. It does not yet hook into,
 patch, or communicate with Geometry Dash, and it does not provide sandboxing.
 Compatibility with a real game build and a verified game integration interface
 remain future milestones.
+
+
+## Catalog package installation UI
+
+On Windows, the Catalog window now includes an **Install selected** action. It is enabled for use with catalog entries that provide both an HTTPS package URL on the approved GitHub host list and a 64-character SHA-256 digest. Installation downloads and verifies the archive, validates and extracts it into a temporary staging directory, checks that the root `mod.ini` ID and version match the selected catalog entry, and installs it through the existing mod manager. Installed mods remain disabled until explicitly enabled. Existing mod IDs are not overwritten; remove an existing version before installing a replacement. The download currently runs synchronously in the UI thread, so the window may be unresponsive during network activity.
