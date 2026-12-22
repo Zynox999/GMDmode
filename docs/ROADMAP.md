@@ -2,7 +2,7 @@
 
 This roadmap lists the next three development stages. Items are planned, not implemented, until their code and tests are merged.
 
-## Stage 13.16 — Cancellable package downloads
+## Stage 13.16 — Cancellable package downloads <completed>
 
 - Add a cancellation token to the HTTPS download and verified-download APIs.
 - Check cancellation between network reads and stop promptly when requested.
@@ -10,7 +10,7 @@ This roadmap lists the next three development stages. Items are planned, not imp
 - Propagate cancellation through the package installer and report it separately from download errors.
 - Add a Cancel control to the catalog installation window while keeping that control responsive during background work.
 
-**Acceptance criteria:** cancelling a download leaves no partial archive, does not install the package, restores the interface, and does not block application shutdown indefinitely.
+**Status:** implemented. The download API accepts an atomic cancellation token, the WinHTTP read loop checks it, temporary download files are cleaned up, and the catalog UI exposes a Cancel install button. A test covers cancellation before extraction.\n\n**Acceptance criteria:** met for download cancellation. Extraction itself is not interrupted mid-entry; that is covered by Stage 13.17.
 
 ## Stage 13.17 — Cancellable extraction and installation
 
