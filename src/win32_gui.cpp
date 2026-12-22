@@ -383,7 +383,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                 if (!PostMessageW(window, WM_CATALOG_INSTALL_PROGRESS, 0,
                                                   reinterpret_cast<LPARAM>(status))) delete status;
                             }, &g_catalog_install_cancel);
-                        result->cancelled = g_catalog_install_cancel.load(std::memory_order_relaxed);
+                        result->cancelled = !result->success && g_catalog_install_cancel.load(std::memory_order_relaxed);
                         result->error = widen(error);
                     } catch (...) {
                         result->success = false;
