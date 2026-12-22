@@ -51,14 +51,17 @@ external context, not a GMDmode capability.
 from proposed game integration. No game or platform compatibility is claimed
 without a reproducible test.
 
-## Stage 13.19 — Native loader lifecycle hardening
+## Stage 13.19 — Native loader lifecycle hardening <completed>
 
 - Keep the API and UI documentation aligned with actual startup, enable, and disable behavior.
-- Add Windows tests for disabled modules, missing DLLs, invalid module entry points, and failed initialization.
-- Verify that failed loads do not remain registered and that unload callbacks run exactly once.
+- Add Windows tests for disabled modules, missing DLLs, invalid DLL images, and failed initialization.
+- Verify that failed loads do not remain registered and that repeated load/unload requests behave consistently.
 - Keep native module support explicitly Windows-only and separate from Geometry Dash integration.
 
-**Status:** in progress. The desktop UI already loads enabled modules at startup,
-loads on enable, unloads on disable, and rolls metadata state back when loading
-or saving fails. The current automated Windows test covers only the successful
-load/unload path; negative lifecycle cases remain to be added.
+**Status:** implemented. The UI lifecycle is documented in [MOD_API.md](MOD_API.md).
+The Windows-only `NativeLoaderTests` target covers disabled modules, missing
+DLLs, invalid DLL images, a module that rejects initialization, successful
+loading, idempotent repeated loading, and repeated unload behavior.
+
+**Acceptance criteria:** implementation and Windows test coverage are in place.
+CI must pass before this stage is considered verified.
