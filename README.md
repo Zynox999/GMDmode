@@ -82,4 +82,4 @@ The `enabled` field is a catalog flag only at this stage.
 - `tests/` — automated tests for the metadata manager
 
 
-See [Native Mod API](docs/MOD_API.md) for the first draft of the native module interface.
+See [Native Mod API](docs/MOD_API.md) for the first draft of the native module interface.\n\nSee [Development Roadmap](docs/ROADMAP.md) for the next three planned stages.
