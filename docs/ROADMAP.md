@@ -67,7 +67,7 @@ loading, idempotent repeated loading, and repeated unload behavior.
 **Verification:** Windows and Ubuntu CI both passed for the implementation and
 malformed-PE regression test (run `51087839805`).
 
-## Stage 13.20 — Native image boundary regression tests <in progress>
+## Stage 13.20 — Native image boundary regression tests <completed>
 
 - Cover malformed PE offsets and truncated DOS headers.
 - Verify invalid images are rejected before the operating-system loader is called.
@@ -78,12 +78,24 @@ implemented. Windows and Ubuntu CI passed for both (run
 `51088293381`).
 
 
-## Stage 13.21 — Native API structure validation tests <in progress>
+## Stage 13.21 — Native API structure validation tests <completed>
 
 - Build a test DLL that exports the expected entry point but returns an
   undersized API structure.
 - Verify the loader rejects it before calling module callbacks.
 - Verify rejected modules are not registered as loaded.
 
-**Status:** added the invalid-API fixture and a Windows regression test.
-CI verification is pending.
+**Status:** implemented with a dedicated invalid-API DLL fixture. The
+latest Windows and Ubuntu CI run passed (run `51088928062`).
+
+
+## Stage 13.22 — Missing native entry-point regression test <in progress>
+
+- Build a valid Windows DLL image that deliberately does not export
+  `geode_mod_init`.
+- Verify the loader rejects the DLL cleanly.
+- Verify the rejected DLL is never registered as loaded.
+- Run the complete Windows and Ubuntu test suites.
+
+**Status:** added a dedicated fixture DLL and wired it into
+`NativeLoaderTests`. CI verification is pending.
