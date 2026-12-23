@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
     const auto root = std::filesystem::temp_directory_path() /
                       "gmdmode_native_loader_tests";
     try {
-        require(argc == 4, "NativeLoaderTests expects success, reject, and invalid API DLL paths.");
+        require(argc == 5, "NativeLoaderTests expects success, reject, invalid API, and missing-entry DLL paths.");
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
         geode::NativeModLoader loader;
@@ -129,6 +129,15 @@ int main(int argc, char** argv) {
                 "A module with an undersized API structure must be rejected.");
         require(!loader.is_loaded(invalid_api.id),
                 "A module with an invalid API structure must not be registered.");
+
+        progress("checking missing entry point");
+        const auto missing_entry_dir = root / "missing-entry";
+        copy_fixture(argv[4], missing_entry_dir / "bin" / "missing.entry.dll");
+        auto missing_entry = make_mod(missing_entry_dir, "missing.entry");
+        require(!loader.load(missing_entry),
+                "A DLL without geode_mod_init must be rejected.");
+        require(!loader.is_loaded(missing_entry.id),
+                "A DLL without the required entry point must not be registered.");
 
         progress("checking successful module load");
         const auto success_dir = root / "success";
