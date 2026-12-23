@@ -89,7 +89,7 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 
 The native DLL lifecycle test runs on Windows and includes valid, rejecting,
-malformed-image, and invalid-API fixtures. Other platforms continue to run the
+malformed-image, invalid-API, and missing-entry-point fixtures. Other platforms continue to run the
 portable mod-manager tests; native DLL loading is Windows-only at this stage.
 
 See [Geometry Dash Integration Boundary](INTEGRATION.md) for the researched
