@@ -101,7 +101,7 @@ latest Windows and Ubuntu CI run passed (run `51088928062`).
 `NativeLoaderTests`. Windows and Ubuntu CI passed (run `51336354434`).
 
 
-## Stage 13.23 — Native code execution confirmation <in progress>
+## Stage 13.23 — Native code execution confirmation <completed>
 
 - Warn users before manually enabling a native DLL module.
 - Explain that the DLL executes inside the GMDmode process and should only be
@@ -110,4 +110,16 @@ latest Windows and Ubuntu CI run passed (run `51088928062`).
 - Keep the warning explicit that this is not Geometry Dash integration.
 
 **Status:** added a Windows confirmation dialog with a safe default of No.
-CI verification is pending.
+Windows and Ubuntu CI passed (run `51539406514`).
+
+
+## Stage 13.24 — Native loading diagnostics <in progress>
+
+- Include the attempted DLL path in Windows loader failure messages.
+- Record the Windows system error code when loading the DLL or resolving
+  `geode_mod_init` fails.
+- Keep diagnostics in the existing application log so users can inspect them
+  from the Logs window.
+
+**Status:** implemented path and Windows error-code diagnostics for
+`LoadLibraryExW` and `GetProcAddress`. CI verification is pending.
