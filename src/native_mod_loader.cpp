@@ -89,14 +89,21 @@ bool NativeModLoader::load(const ModInfo& mod) {
         library_path.c_str(), nullptr,
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (!library) {
-        Logger::write(LogLevel::error, "Windows could not load mod DLL: " + mod.id);
+        const DWORD error = GetLastError();
+        Logger::write(LogLevel::error,
+            "Windows could not load mod DLL '" + library_path.string() +
+            "' (error " + std::to_string(error) + "): " + mod.id);
         return false;
     }
 
     const auto entry = reinterpret_cast<mod_api::EntryPoint>(
         GetProcAddress(library, "geode_mod_init"));
     if (!entry) {
-        Logger::write(LogLevel::error, "Mod DLL is missing geode_mod_init: " + mod.id);
+        const DWORD error = GetLastError();
+        Logger::write(LogLevel::error,
+            "Could not find mod entry point geode_mod_init in '" +
+            library_path.string() + "' (error " + std::to_string(error) +
+            "): " + mod.id);
         FreeLibrary(library);
         return false;
     }
