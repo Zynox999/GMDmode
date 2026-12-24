@@ -718,6 +718,16 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                 static_cast<std::size_t>(selected) < g_visible_mods.size()) {
                 const auto mod = g_visible_mods[static_cast<std::size_t>(selected)];
                 if (!mod.enabled) {
+                    const int trust_answer = MessageBoxW(
+                        window,
+                        L"Enabling this mod will execute its native DLL inside the GMDmode process. "
+                        L"Only continue if you trust the mod's source. Native DLLs can access files "
+                        L"and resources available to this application. This does not load the mod "
+                        L"into Geometry Dash.\n\nEnable this mod?",
+                        L"Confirm native code execution",
+                        MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2);
+                    if (trust_answer != IDYES) return 0;
+
                     if (!g_manager.set_enabled(mod.id, true)) {
                         MessageBoxW(window, L"Could not enable this mod in mod.ini.",
                                     L"GMDmode", MB_OK | MB_ICONWARNING);
