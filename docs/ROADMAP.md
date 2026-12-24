@@ -89,7 +89,7 @@ implemented. Windows and Ubuntu CI passed for both (run
 latest Windows and Ubuntu CI run passed (run `51088928062`).
 
 
-## Stage 13.22 — Missing native entry-point regression test <in progress>
+## Stage 13.22 — Missing native entry-point regression test <completed>
 
 - Build a valid Windows DLL image that deliberately does not export
   `geode_mod_init`.
@@ -98,4 +98,16 @@ latest Windows and Ubuntu CI run passed (run `51088928062`).
 - Run the complete Windows and Ubuntu test suites.
 
 **Status:** added a dedicated fixture DLL and wired it into
-`NativeLoaderTests`. CI verification is pending.
+`NativeLoaderTests`. Windows and Ubuntu CI passed (run `51336354434`).
+
+
+## Stage 13.23 — Native code execution confirmation <in progress>
+
+- Warn users before manually enabling a native DLL module.
+- Explain that the DLL executes inside the GMDmode process and should only be
+  enabled when its source is trusted.
+- Make declining the prompt leave the mod disabled.
+- Keep the warning explicit that this is not Geometry Dash integration.
+
+**Status:** added a Windows confirmation dialog with a safe default of No.
+CI verification is pending.
