@@ -261,7 +261,7 @@ bool ModManager::install_from_directory(const std::filesystem::path& source) con
     const auto source_status = std::filesystem::symlink_status(source, error);
     if (error || !std::filesystem::is_directory(source_status) ||
         std::filesystem::is_symlink(source_status)) {
-        Logger::write(LogLevel::warning, "Install rejected: source is not a normal directory.");
+        Logger::write(LogLevel::warning, "Install rejected: source is not a normal directory: " + source.string() + (error ? " (" + error.message() + ")" : ""));
         return false;
     }
 
@@ -269,13 +269,13 @@ bool ModManager::install_from_directory(const std::filesystem::path& source) con
     const auto manifest_status = std::filesystem::symlink_status(manifest, error);
     if (error || !std::filesystem::is_regular_file(manifest_status) ||
         std::filesystem::is_symlink(manifest_status)) {
-        Logger::write(LogLevel::warning, "Install rejected: source does not contain a regular mod.ini.");
+        Logger::write(LogLevel::warning, "Install rejected: source does not contain a regular mod.ini: " + manifest.string() + (error ? " (" + error.message() + ")" : ""));
         return false;
     }
 
     std::ifstream input(manifest);
     if (!input) {
-        Logger::write(LogLevel::error, "Install failed: could not read mod.ini.");
+        Logger::write(LogLevel::error, "Install failed: could not read mod.ini: " + manifest.string());
         return false;
     }
 
@@ -295,15 +295,15 @@ bool ModManager::install_from_directory(const std::filesystem::path& source) con
         else if (key == "version") version = value;
     }
     if (input.bad() || !is_valid_id(id) || name.empty() || !is_valid_version(version)) {
-        Logger::write(LogLevel::warning, "Install rejected: mod metadata is invalid or incomplete.");
+        Logger::write(LogLevel::warning, "Install rejected: mod metadata is invalid or incomplete in " + manifest.string() + " (expected a valid id, non-empty name, and numeric version such as 1.0).");
         return false;
     }
 
     const auto target = mods_directory_ / id;
     const auto source_absolute = std::filesystem::weakly_canonical(source, error);
-    if (error) return false;
+    if (error) { Logger::write(LogLevel::error, "Install failed: could not resolve source path " + source.string() + " (" + error.message() + ")."); return false; }
     const auto mods_absolute = std::filesystem::weakly_canonical(mods_directory_, error);
-    if (error && error != std::errc::no_such_file_or_directory) return false;
+    if (error && error != std::errc::no_such_file_or_directory) { Logger::write(LogLevel::error, "Install failed: could not resolve mods directory " + mods_directory_.string() + " (" + error.message() + ")."); return false; }
     error.clear();
 
     // Do not install from inside the managed mods directory.
@@ -320,11 +320,11 @@ bool ModManager::install_from_directory(const std::filesystem::path& source) con
     }
     std::filesystem::create_directories(mods_directory_, error);
     if (error) {
-        Logger::write(LogLevel::error, "Install failed: could not create the mods directory.");
+        Logger::write(LogLevel::error, "Install failed: could not create mods directory " + mods_directory_.string() + " (" + error.message() + ").");
         return false;
     }
     if (!std::filesystem::create_directory(target, error) || error) {
-        Logger::write(LogLevel::error, "Install failed: could not create the destination folder.");
+        Logger::write(LogLevel::error, "Install failed: could not create destination folder " + target.string() + (error ? " (" + error.message() + ")" : ""));
         return false;
     }
 
@@ -370,7 +370,7 @@ bool ModManager::install_from_directory(const std::filesystem::path& source) con
     if (!copied) {
         std::error_code cleanup_error;
         std::filesystem::remove_all(target, cleanup_error);
-        Logger::write(LogLevel::error, "Install failed while copying files; partial installation was removed.");
+        Logger::write(LogLevel::error, "Install failed while copying files from " + source.string() + " to " + target.string() + (error ? " (" + error.message() + ")" : "") + "; partial installation was removed.");
         return false;
     }
 
