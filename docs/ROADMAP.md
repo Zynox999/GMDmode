@@ -148,7 +148,7 @@ mod manager; the GUI directs users to Logs for the exact failure reason.
 Windows and Ubuntu CI passed (run `51801941117`).
 
 
-## Stage 13.27 — Stable installed-mod ordering <in progress>
+## Stage 13.27 — Stable installed-mod ordering <completed>
 
 - Sort discovered mods alphabetically by display name, ignoring letter case.
 - Use the mod ID as a deterministic tie-breaker.
@@ -157,9 +157,19 @@ Windows and Ubuntu CI passed (run `51801941117`).
 **Status:** implemented with a discovery regression test. Windows and Ubuntu CI passed for the sorting implementation and regression coverage (runs `51802384277` and `51802414569`). The roadmap and README updates also passed CI (runs `51802428497` and `51802434382`).
 
 
-## Stage 13.28 — Preserve selection during mod-list refresh <in progress>
+## Stage 13.28 — Preserve selection during mod-list refresh <completed>
 
 - Keep the currently selected mod selected when the list refreshes or its search results change, provided that mod still matches the filter.
 - If the selected mod is filtered out or removed, select the first available result.
 - Keep the details panel synchronized with the selected entry.
 - Verify the Windows GUI build and existing test suite.
+
+**Status:** implemented; the selected mod is retained while it remains in the filtered list, otherwise the first result is selected. Windows and Ubuntu CI passed (run `51802686944`); the roadmap update passed (run `51802702333`).
+
+## Stage 13.29 — Catalog search and selection improvements <in progress>
+
+- Make catalog search case-insensitive across name, ID, author, and description.
+- Preserve the selected catalog entry when refreshing results if it still matches.
+- Cache installed-mod discovery once per catalog refresh to avoid repeated filesystem scans.
+- Keep the selected entry details and installed/update status synchronized.
+- Verify the Windows GUI build and test suite.
