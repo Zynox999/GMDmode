@@ -2,6 +2,8 @@
 
 #include "geode/logger.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <fstream>
 #include <string>
@@ -204,6 +206,22 @@ std::vector<ModInfo> ModManager::discover() const {
 
         mods.push_back(std::move(info));
     }
+
+    // Keep the installed-mod list stable regardless of filesystem enumeration order.
+    std::sort(mods.begin(), mods.end(), [](const ModInfo& left, const ModInfo& right) {
+        const auto left_name = left.name;
+        const auto right_name = right.name;
+        const auto compare_case_insensitive = [](const std::string& a, const std::string& b) {
+            return std::lexicographical_compare(
+                a.begin(), a.end(), b.begin(), b.end(),
+                [](unsigned char x, unsigned char y) {
+                    return std::tolower(x) < std::tolower(y);
+                });
+        };
+        if (compare_case_insensitive(left_name, right_name)) return true;
+        if (compare_case_insensitive(right_name, left_name)) return false;
+        return left.id < right.id;
+    });
 
     return mods;
 }
