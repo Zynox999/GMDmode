@@ -136,7 +136,7 @@ Windows and Ubuntu CI passed (run `51539406514`).
 expected DLL path, DLL presence, and runtime state. Windows and Ubuntu CI passed (run `51801870487`).
 
 
-## Stage 13.26 — Installation failure diagnostics <in progress>
+## Stage 13.26 — Installation failure diagnostics <completed>
 
 - Include the source folder and manifest path in relevant validation errors.
 - Include filesystem error messages for path and copy failures.
@@ -145,4 +145,13 @@ expected DLL path, DLL presence, and runtime state. Windows and Ubuntu CI passed
 
 **Status:** detailed paths and filesystem messages are now recorded by the
 mod manager; the GUI directs users to Logs for the exact failure reason.
-CI verification is pending.
+Windows and Ubuntu CI passed (run `51801941117`).
+
+
+## Stage 13.27 — Stable installed-mod ordering <in progress>
+
+- Sort discovered mods alphabetically by display name, ignoring letter case.
+- Use the mod ID as a deterministic tie-breaker.
+- Add regression coverage so filesystem enumeration order cannot change the UI list.
+
+**Status:** implemented with a discovery regression test. CI verification is pending.
