@@ -101,13 +101,23 @@ void set_details(const geode::ModInfo* mod) {
         return;
     }
 
+    const std::filesystem::path mod_directory =
+        std::filesystem::path(mod->directory).lexically_normal();
+    const std::filesystem::path dll_path =
+        (mod_directory / "bin" / (mod->id + ".dll")).lexically_normal();
+    std::error_code dll_error;
+    const bool dll_exists = std::filesystem::is_regular_file(dll_path, dll_error) &&
+                            !dll_error;
     const std::wstring details =
         L"Name: " + widen(mod->name) +
         L"\r\nID: " + widen(mod->id) +
         L"\r\nVersion: " + widen(mod->version) +
         L"\r\nStatus: " + (mod->enabled ? L"Enabled" : L"Disabled") +
-        L"\r\n\r\n" + widen(mod->description) +
-        L"\r\nRuntime: " + (g_loader.is_loaded(mod->id) ? L"Loaded" : L"Not loaded");
+        L"\r\nRuntime: " + (g_loader.is_loaded(mod->id) ? L"Loaded" : L"Not loaded") +
+        L"\r\nDLL: " + (dll_exists ? L"Found" : L"Not found") +
+        L"\r\nMod folder: " + mod_directory.wstring() +
+        L"\r\nExpected DLL: " + dll_path.wstring() +
+        L"\r\n\r\n" + widen(mod->description);
     SetWindowTextW(g_details, details.c_str());
     SetWindowTextW(g_toggle, mod->enabled ? L"Disable mod" : L"Enable mod");
     EnableWindow(g_toggle, TRUE);
