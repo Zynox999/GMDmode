@@ -113,7 +113,7 @@ latest Windows and Ubuntu CI run passed (run `51088928062`).
 Windows and Ubuntu CI passed (run `51539406514`).
 
 
-## Stage 13.24 — Native loading diagnostics <in progress>
+## Stage 13.24 — Native loading diagnostics <completed>
 
 - Include the attempted DLL path in Windows loader failure messages.
 - Record the Windows system error code when loading the DLL or resolving
@@ -122,4 +122,15 @@ Windows and Ubuntu CI passed (run `51539406514`).
   from the Logs window.
 
 **Status:** implemented path and Windows error-code diagnostics for
-`LoadLibraryExW` and `GetProcAddress`. CI verification is pending.
+`LoadLibraryExW` and `GetProcAddress`. Windows and Ubuntu CI passed (run `51540104976`).
+
+
+## Stage 13.25 — Installed module file details <in progress>
+
+- Show the installed mod folder in the details panel.
+- Show the expected native DLL path.
+- Indicate whether the expected DLL file is present.
+- Keep runtime loaded state visible alongside the file information.
+
+**Status:** the Windows mod details panel now displays the mod folder,
+expected DLL path, DLL presence, and runtime state. CI verification is pending.
