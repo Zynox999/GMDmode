@@ -154,4 +154,4 @@ Windows and Ubuntu CI passed (run `51801941117`).
 - Use the mod ID as a deterministic tie-breaker.
 - Add regression coverage so filesystem enumeration order cannot change the UI list.
 
-**Status:** implemented with a discovery regression test. CI verification is pending.
+**Status:** implemented with a discovery regression test. Windows and Ubuntu CI passed for the sorting implementation and regression coverage (runs `51802384277` and `51802414569`). The roadmap and README updates also passed CI (runs `51802428497` and `51802434382`).
