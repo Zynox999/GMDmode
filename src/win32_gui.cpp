@@ -654,8 +654,8 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             if (folder.empty()) return 0;
             if (!g_manager.install_from_directory(std::filesystem::path(folder))) {
                 MessageBoxW(window,
-                    L"Installation failed. Check that the selected folder contains a valid mod.ini "
-                    L"and that a mod with the same ID is not already installed.",
+                    L"Installation failed. Open Logs for the exact reason and affected file path. "
+                    L"Common causes include an invalid mod.ini, an existing mod ID, or a file access error.",
                     L"GMDmode", MB_OK | MB_ICONWARNING);
             } else {
                 refresh_list();
