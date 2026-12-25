@@ -513,6 +513,23 @@ void test_install_and_remove(const std::filesystem::path& root) {
             "Removing an unknown mod should fail.");
 }
 
+void test_discovery_is_sorted_by_name(const std::filesystem::path& root) {
+    write_file(root / "zulu" / "mod.ini",
+        "id=sample.zulu\nname=Zulu Mod\nversion=1.0.0\n");
+    write_file(root / "alpha" / "mod.ini",
+        "id=sample.alpha\nname=Alpha Mod\nversion=1.0.0\n");
+    write_file(root / "bravo" / "mod.ini",
+        "id=sample.bravo\nname=bravo Mod\nversion=1.0.0\n");
+
+    geode::ModManager manager(root);
+    const auto mods = manager.discover();
+    require(mods.size() == 3, "All valid installed mods should be discovered.");
+    require(mods[0].id == "sample.alpha" &&
+            mods[1].id == "sample.bravo" &&
+            mods[2].id == "sample.zulu",
+            "Installed mods should be listed alphabetically by name, ignoring case.");
+}
+
 void test_invalid_ids_versions_and_duplicates(const std::filesystem::path& root) {
     write_file(root / "valid" / "mod.ini",
         "id=sample.valid_mod\nname=Valid Mod\nversion=1.2.3\n");
@@ -593,6 +610,7 @@ int main(int argc, char** argv) {
         test_install_and_remove(root / "install-remove");
         test_catalog_package_install(root / "catalog-package");
         test_invalid_ids_versions_and_duplicates(root / "validation");
+        test_discovery_is_sorted_by_name(root / "sorted-discovery");
         test_missing_and_incomplete_mods(root / "invalid");
 #ifdef _WIN32
         require(argc >= 2, "CTest must provide the example native DLL path.");
