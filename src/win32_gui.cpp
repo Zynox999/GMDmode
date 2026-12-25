@@ -125,6 +125,13 @@ void set_details(const geode::ModInfo* mod) {
 
 void refresh_list() {
     const std::wstring query = get_text(g_search);
+    std::string previously_selected_id;
+    const LRESULT old_selection = SendMessageW(g_list, LB_GETCURSEL, 0, 0);
+    if (old_selection != LB_ERR &&
+        static_cast<std::size_t>(old_selection) < g_visible_mods.size()) {
+        previously_selected_id = g_visible_mods[static_cast<std::size_t>(old_selection)].id;
+    }
+
     SendMessageW(g_list, LB_RESETCONTENT, 0, 0);
     g_visible_mods.clear();
 
@@ -139,22 +146,28 @@ void refresh_list() {
         }
     }
 
+    LRESULT selection_to_restore = LB_ERR;
     for (const auto& mod : all_mods) {
         const std::wstring searchable = widen(mod.name + " " + mod.id);
         if (!query.empty() && searchable.find(query) == std::wstring::npos) continue;
 
+        const auto index = g_visible_mods.size();
         g_visible_mods.push_back(mod);
         const std::wstring label =
             std::wstring(mod.enabled ? L"[ON]  " : L"[OFF] ") +
             widen(mod.name) + L"  (" + widen(mod.id) + L")";
         SendMessageW(g_list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
+        if (!previously_selected_id.empty() && mod.id == previously_selected_id) {
+            selection_to_restore = static_cast<LRESULT>(index);
+        }
     }
 
     if (g_visible_mods.empty()) {
         set_details(nullptr);
     } else {
-        SendMessageW(g_list, LB_SETCURSEL, 0, 0);
-        set_details(&g_visible_mods.front());
+        if (selection_to_restore == LB_ERR) selection_to_restore = 0;
+        SendMessageW(g_list, LB_SETCURSEL, static_cast<WPARAM>(selection_to_restore), 0);
+        set_details(&g_visible_mods[static_cast<std::size_t>(selection_to_restore)]);
     }
 }
 
