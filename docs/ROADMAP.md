@@ -125,7 +125,7 @@ Windows and Ubuntu CI passed (run `51539406514`).
 `LoadLibraryExW` and `GetProcAddress`. Windows and Ubuntu CI passed (run `51540104976`).
 
 
-## Stage 13.25 — Installed module file details <in progress>
+## Stage 13.25 — Installed module file details <completed>
 
 - Show the installed mod folder in the details panel.
 - Show the expected native DLL path.
@@ -133,4 +133,16 @@ Windows and Ubuntu CI passed (run `51539406514`).
 - Keep runtime loaded state visible alongside the file information.
 
 **Status:** the Windows mod details panel now displays the mod folder,
-expected DLL path, DLL presence, and runtime state. CI verification is pending.
+expected DLL path, DLL presence, and runtime state. Windows and Ubuntu CI passed (run `51801870487`).
+
+
+## Stage 13.26 — Installation failure diagnostics <in progress>
+
+- Include the source folder and manifest path in relevant validation errors.
+- Include filesystem error messages for path and copy failures.
+- Direct users to the Logs window when installation fails.
+- Preserve cleanup of partially copied installations.
+
+**Status:** detailed paths and filesystem messages are now recorded by the
+mod manager; the GUI directs users to Logs for the exact failure reason.
+CI verification is pending.
