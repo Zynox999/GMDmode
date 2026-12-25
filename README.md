@@ -14,6 +14,8 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Package manifest validation against catalog ID and version
 - Background package installation with download progress, a graphical progress bar, and cancellation during download and extraction
 - Native DLL module loading through the project's own module interface, with a confirmation warning before manually enabling a module
+- Mod details showing the expected DLL path, file presence, and runtime load state
+- Native loader diagnostics with DLL paths and Windows error codes
 - Logging with DLL load paths and Windows error codes, plus automated CTest coverage
 
 **Important:** the native DLL loader currently loads modules into the GMDmode process. It is not yet integrated with Geometry Dash and does not establish compatibility with the game or Geode packages. Treat native DLL mods as trusted code only.
