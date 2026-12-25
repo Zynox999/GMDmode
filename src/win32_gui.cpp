@@ -246,8 +246,7 @@ void refresh_catalog_list() {
     LRESULT selection_to_restore = LB_ERR;
 
     for (const auto& entry : g_catalog.load()) {
-        const std::wstring searchable = lower(widen(
-            entry.name + L" " + entry.id + L" " + entry.author + L" " + entry.description));
+        const std::wstring searchable = lower(widen(entry.name + " " + entry.id + " " + entry.author + " " + entry.description));
         if (!normalized_query.empty() &&
             searchable.find(normalized_query) == std::wstring::npos) continue;
 
