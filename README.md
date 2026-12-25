@@ -9,6 +9,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Native Windows desktop interface with searchable installed mods and a mod catalog
 - Mod metadata validation, installation from folders, and safe removal
 - Installed mods are listed in a stable alphabetical order
+- Catalog search is case-insensitive and preserves the selected entry while filtering
 - Online catalog metadata refresh over HTTPS
 - Catalog package downloads with SHA-256 verification
 - ZIP archive preflight checks and safe extraction to a staging directory
