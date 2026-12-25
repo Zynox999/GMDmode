@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cwctype>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -224,15 +225,34 @@ std::wstring catalog_install_status(const geode::CatalogEntry& entry) {
 void refresh_catalog_list() {
     if (!g_catalog_list || !IsWindow(g_catalog_list)) return;
     const std::wstring query = get_text(g_catalog_search);
+    std::string previously_selected_id;
+    const LRESULT old_selection = SendMessageW(g_catalog_list, LB_GETCURSEL, 0, 0);
+    if (old_selection != LB_ERR &&
+        static_cast<std::size_t>(old_selection) < g_visible_catalog_entries.size()) {
+        previously_selected_id =
+            g_visible_catalog_entries[static_cast<std::size_t>(old_selection)].id;
+    }
+
+    const auto lower = [](std::wstring value) {
+        std::transform(value.begin(), value.end(), value.begin(),
+            [](wchar_t character) { return static_cast<wchar_t>(towlower(character)); });
+        return value;
+    };
+    const std::wstring normalized_query = lower(query);
+    const auto installed = g_manager.discover();
+
     SendMessageW(g_catalog_list, LB_RESETCONTENT, 0, 0);
     g_visible_catalog_entries.clear();
+    LRESULT selection_to_restore = LB_ERR;
 
     for (const auto& entry : g_catalog.load()) {
-        const std::wstring searchable = widen(
-            entry.name + " " + entry.id + " " + entry.author + " " + entry.description);
-        if (!query.empty() && searchable.find(query) == std::wstring::npos) continue;
+        const std::wstring searchable = lower(widen(
+            entry.name + L" " + entry.id + L" " + entry.author + L" " + entry.description));
+        if (!normalized_query.empty() &&
+            searchable.find(normalized_query) == std::wstring::npos) continue;
+
+        const auto index = g_visible_catalog_entries.size();
         g_visible_catalog_entries.push_back(entry);
-        const auto installed = g_manager.discover();
         const auto found = std::find_if(installed.begin(), installed.end(),
             [&](const geode::ModInfo& mod) { return mod.id == entry.id; });
         const std::wstring state = found == installed.end() ? L"[NEW] " :
@@ -241,25 +261,37 @@ void refresh_catalog_list() {
             widen(entry.id) + L")  v" + widen(entry.version);
         SendMessageW(g_catalog_list, LB_ADDSTRING, 0,
                      reinterpret_cast<LPARAM>(label.c_str()));
+        if (!previously_selected_id.empty() && entry.id == previously_selected_id) {
+            selection_to_restore = static_cast<LRESULT>(index);
+        }
     }
 
     if (g_visible_catalog_entries.empty()) {
         SetWindowTextW(g_catalog_details,
             L"No catalog entries found. Check catalog/index.ini.");
-    } else {
-        SendMessageW(g_catalog_list, LB_SETCURSEL, 0, 0);
-        const auto& entry = g_visible_catalog_entries.front();
-        const std::wstring details = L"Name: " + widen(entry.name) +
-            L"\r\nID: " + widen(entry.id) +
-            L"\r\nVersion: " + widen(entry.version) +
-            L"\r\nAuthor: " + widen(entry.author) +
-            L"\r\nStatus: " + catalog_install_status(entry) +
-            L"\r\n\r\n" + widen(entry.description) +
-            L"\r\n\r\n" + (entry.package_url.empty() || entry.sha256.empty()
-                ? L"No verified package is available."
-                : L"Verified package available. Use Install selected to download and install.");
-        SetWindowTextW(g_catalog_details, details.c_str());
+        return;
     }
+
+    if (selection_to_restore == LB_ERR) selection_to_restore = 0;
+    SendMessageW(g_catalog_list, LB_SETCURSEL,
+                 static_cast<WPARAM>(selection_to_restore), 0);
+    const auto& entry =
+        g_visible_catalog_entries[static_cast<std::size_t>(selection_to_restore)];
+    const auto found = std::find_if(installed.begin(), installed.end(),
+        [&](const geode::ModInfo& mod) { return mod.id == entry.id; });
+    const std::wstring status = found == installed.end() ? L"Not installed" :
+        (found->version == entry.version ? L"Installed (latest catalog version)" :
+         L"Update available (installed: " + widen(found->version) + L")");
+    const std::wstring details = L"Name: " + widen(entry.name) +
+        L"\r\nID: " + widen(entry.id) +
+        L"\r\nVersion: " + widen(entry.version) +
+        L"\r\nAuthor: " + widen(entry.author) +
+        L"\r\nStatus: " + status +
+        L"\r\n\r\n" + widen(entry.description) +
+        L"\r\n\r\n" + (entry.package_url.empty() || entry.sha256.empty()
+            ? L"No verified package is available."
+            : L"Verified package available. Use Install selected to download and install.");
+    SetWindowTextW(g_catalog_details, details.c_str());
 }
 
 void select_catalog_entry() {
