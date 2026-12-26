@@ -199,10 +199,32 @@ passed (runs `51918787069` and `51918790274`).
 
 **Acceptance criteria:** met.
 
-## Stage 13.31 — Catalog sorting <in progress>
+## Stage 13.31 — Catalog sorting <completed>
 
 - Add sorting by mod name (case-insensitive, with ID as a deterministic tie-breaker).
 - Add sorting by status (new, installed, update available), with name as the secondary key.
 - Keep sorting compatible with text search and status filters.
 - Preserve the selected catalog entry when it remains visible.
 - Verify the Windows GUI build and existing test suite.
+
+
+**Status:** implemented. Name and status sorting work with catalog search
+and filters. Selection is retained when the entry remains visible.
+Windows and Ubuntu build/test CI passed (run `51937032496`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.32 — Reverse alphabetical catalog sorting <completed>
+
+- Add a `Name (Z-A)` catalog sort option.
+- Compare names case-insensitively and use mod ID as a deterministic tie-breaker.
+- Keep reverse sorting compatible with status filters and text search.
+- Preserve the selected catalog entry when it remains visible.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implemented. The catalog supports ascending name, descending
+name, and status sorting. Windows and Ubuntu build/test CI passed (run
+`51937536774`); README and roadmap updates passed CI (runs
+`51937545099` and `51937559217`).
+
+**Acceptance criteria:** met.
