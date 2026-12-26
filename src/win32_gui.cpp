@@ -311,8 +311,15 @@ void refresh_catalog_list() {
     }
 
     if (g_visible_catalog_entries.empty()) {
-        SetWindowTextW(g_catalog_details,
-            L"No catalog entries found. Check catalog/index.ini.");
+        std::wstring empty_message;
+        if (catalog_total == 0) {
+            empty_message = L"The catalog is empty. Check catalog/index.ini or refresh the online catalog.";
+        } else if (!normalized_query.empty() || filter != 0) {
+            empty_message = L"No mods match the current search and filters. Clear the search or choose All mods.";
+        } else {
+            empty_message = L"No catalog entries are available. Refresh the online catalog and try again.";
+        }
+        SetWindowTextW(g_catalog_details, empty_message.c_str());
         return;
     }
 
