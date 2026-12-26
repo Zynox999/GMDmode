@@ -269,7 +269,9 @@ void refresh_catalog_list() {
             }
             const std::wstring left_name = lower(widen(left.name));
             const std::wstring right_name = lower(widen(right.name));
-            if (left_name != right_name) return left_name < right_name;
+            if (left_name != right_name) {
+                return sort_mode == 2 ? left_name > right_name : left_name < right_name;
+            }
             return left.id < right.id;
         });
 
@@ -374,6 +376,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                               348, 82, 210, 120, ID_CATALOG_SORT);
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Name (A-Z)"));
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Status"));
+        SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Name (Z-A)"));
         SendMessageW(g_catalog_sort, CB_SETCURSEL, 0, 0);
         make(L"BUTTON", L"Update online", BS_PUSHBUTTON,
              420, 44, 150, 30, ID_CATALOG_UPDATE);
