@@ -66,6 +66,7 @@ HWND g_catalog_window = nullptr;
 HWND g_catalog_search = nullptr;
 HWND g_catalog_filter = nullptr;
 HWND g_catalog_sort = nullptr;
+HWND g_catalog_count = nullptr;
 HWND g_catalog_list = nullptr;
 HWND g_catalog_details = nullptr;
 HWND g_catalog_status = nullptr;
