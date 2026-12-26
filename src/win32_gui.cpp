@@ -255,6 +255,7 @@ void refresh_catalog_list() {
     LRESULT selection_to_restore = LB_ERR;
 
     auto catalog_entries = g_catalog.load();
+    const std::size_t catalog_total = catalog_entries.size();
     const auto status_rank = [&](const geode::CatalogEntry& entry) {
         const auto found = std::find_if(installed.begin(), installed.end(),
             [&](const geode::ModInfo& mod) { return mod.id == entry.id; });
