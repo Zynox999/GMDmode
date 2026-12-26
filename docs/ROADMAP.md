@@ -166,10 +166,27 @@ Windows and Ubuntu CI passed (run `51801941117`).
 
 **Status:** implemented; the selected mod is retained while it remains in the filtered list, otherwise the first result is selected. Windows and Ubuntu CI passed (run `51802686944`); the roadmap update passed (run `51802702333`).
 
-## Stage 13.29 — Catalog search and selection improvements <in progress>
+## Stage 13.29 — Catalog search and selection improvements <completed>
 
 - Make catalog search case-insensitive across name, ID, author, and description.
 - Preserve the selected catalog entry when refreshing results if it still matches.
 - Cache installed-mod discovery once per catalog refresh to avoid repeated filesystem scans.
 - Keep the selected entry details and installed/update status synchronized.
 - Verify the Windows GUI build and test suite.
+
+
+**Status:** implemented. Catalog search now matches name, ID, author, and
+description without case sensitivity; selection is retained when possible,
+and installed-mod discovery is cached once per refresh. The corrected Windows
+and Ubuntu build/test workflow passed (run `51803119457`); roadmap and README
+updates passed CI (runs `51803132145` and `51803140059`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.30 — Catalog status filters <in progress>
+
+- Add filters for all catalog entries, new entries, installed entries, and entries with updates.
+- Apply status filters together with the existing case-insensitive text search.
+- Preserve the selected catalog entry when it remains visible after filtering.
+- Keep install/update status and details synchronized with the filtered selection.
+- Verify the Windows GUI build and existing test suite.
