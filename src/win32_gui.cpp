@@ -44,6 +44,7 @@ constexpr int ID_CATALOG_DETAILS = 1014;
 constexpr int ID_CATALOG_UPDATE = 1015;
 constexpr int ID_CATALOG_INSTALL = 1016;
 constexpr int ID_CATALOG_CANCEL = 1019;
+constexpr int ID_CATALOG_FILTER = 1020;
 constexpr UINT WM_CATALOG_INSTALL_DONE = WM_APP + 1;
 constexpr UINT WM_CATALOG_INSTALL_PROGRESS = WM_APP + 2;
 
@@ -62,6 +63,7 @@ HWND g_log_window = nullptr;
 HWND g_log_view = nullptr;
 HWND g_catalog_window = nullptr;
 HWND g_catalog_search = nullptr;
+HWND g_catalog_filter = nullptr;
 HWND g_catalog_list = nullptr;
 HWND g_catalog_details = nullptr;
 HWND g_catalog_status = nullptr;
@@ -240,6 +242,8 @@ void refresh_catalog_list() {
     };
     const std::wstring normalized_query = lower(query);
     const auto installed = g_manager.discover();
+    const LRESULT filter = g_catalog_filter
+        ? SendMessageW(g_catalog_filter, CB_GETCURSEL, 0, 0) : 0;
 
     SendMessageW(g_catalog_list, LB_RESETCONTENT, 0, 0);
     g_visible_catalog_entries.clear();
@@ -250,10 +254,16 @@ void refresh_catalog_list() {
         if (!normalized_query.empty() &&
             searchable.find(normalized_query) == std::wstring::npos) continue;
 
-        const auto index = g_visible_catalog_entries.size();
-        g_visible_catalog_entries.push_back(entry);
         const auto found = std::find_if(installed.begin(), installed.end(),
             [&](const geode::ModInfo& mod) { return mod.id == entry.id; });
+        const bool is_installed = found != installed.end();
+        const bool has_update = is_installed && found->version != entry.version;
+        if (filter == 1 && is_installed) continue;
+        if (filter == 2 && !is_installed) continue;
+        if (filter == 3 && !has_update) continue;
+
+        const auto index = g_visible_catalog_entries.size();
+        g_visible_catalog_entries.push_back(entry);
         const std::wstring state = found == installed.end() ? L"[NEW] " :
             (found->version == entry.version ? L"[INSTALLED] " : L"[UPDATE] ");
         const std::wstring label = state + widen(entry.name) + L"  (" +
@@ -327,16 +337,24 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         make(L"STATIC", L"MOD CATALOG  /  LOCAL INDEX", 0, 16, 14, 300, 24, 0);
         g_catalog_search = make(L"EDIT", L"", WS_BORDER | ES_AUTOHSCROLL,
                                 16, 44, 390, 30, ID_CATALOG_SEARCH);
+        make(L"STATIC", L"Show:", 0, 16, 88, 48, 24, 0);
+        g_catalog_filter = make(L"COMBOBOX", L"", WS_BORDER | CBS_DROPDOWNLIST | WS_VSCROLL,
+                                68, 82, 210, 120, ID_CATALOG_FILTER);
+        SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"All mods"));
+        SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"New"));
+        SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Installed"));
+        SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Updates"));
+        SendMessageW(g_catalog_filter, CB_SETCURSEL, 0, 0);
         make(L"BUTTON", L"Update online", BS_PUSHBUTTON,
              420, 44, 150, 30, ID_CATALOG_UPDATE);
         make(L"BUTTON", L"Install selected", BS_PUSHBUTTON,
              585, 44, 165, 30, ID_CATALOG_INSTALL);
         g_catalog_list = make(L"LISTBOX", L"",
             WS_BORDER | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
-            16, 88, 390, 330, ID_CATALOG_LIST);
+            16, 122, 390, 296, ID_CATALOG_LIST);
         g_catalog_details = make(L"EDIT", L"",
             WS_BORDER | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
-            424, 88, 340, 330, ID_CATALOG_DETAILS);
+            424, 122, 340, 296, ID_CATALOG_DETAILS);
         make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 720, 24, 0);
         g_catalog_status = make(L"STATIC", L"Ready", 0, 16, 466, 720, 24, 1017);
         g_catalog_progress = make(PROGRESS_CLASSW, L"", PBS_SMOOTH | PBS_MARQUEE,
@@ -357,6 +375,10 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             return 0;
         }
         if (LOWORD(wparam) == ID_CATALOG_SEARCH && HIWORD(wparam) == EN_CHANGE) {
+            refresh_catalog_list();
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_CATALOG_FILTER && HIWORD(wparam) == CBN_SELCHANGE) {
             refresh_catalog_list();
             return 0;
         }
@@ -417,6 +439,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             g_catalog_install_running = true;
             g_catalog_install_cancel.store(false, std::memory_order_relaxed);
             EnableWindow(g_catalog_search, FALSE);
+            EnableWindow(g_catalog_filter, FALSE);
             EnableWindow(g_catalog_list, FALSE);
             EnableWindow(g_catalog_details, FALSE);
             EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), FALSE);
@@ -449,6 +472,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             } catch (...) {
                 g_catalog_install_running = false;
                 EnableWindow(g_catalog_search, TRUE);
+                EnableWindow(g_catalog_filter, TRUE);
                 EnableWindow(g_catalog_list, TRUE);
                 EnableWindow(g_catalog_details, TRUE);
                 EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), TRUE);
@@ -499,6 +523,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
         if (g_main_window) EnableWindow(g_main_window, TRUE);
         EnableWindow(g_catalog_search, TRUE);
+        EnableWindow(g_catalog_filter, TRUE);
         EnableWindow(g_catalog_list, TRUE);
         EnableWindow(g_catalog_details, TRUE);
         EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), TRUE);
@@ -546,6 +571,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
     case WM_DESTROY:
         g_catalog_window = nullptr;
         g_catalog_search = nullptr;
+        g_catalog_filter = nullptr;
         g_catalog_list = nullptr;
         g_catalog_details = nullptr;
         g_catalog_status = nullptr;
