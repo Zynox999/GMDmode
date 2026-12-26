@@ -183,10 +183,26 @@ updates passed CI (runs `51803132145` and `51803140059`).
 
 **Acceptance criteria:** met.
 
-## Stage 13.30 — Catalog status filters <in progress>
+## Stage 13.30 — Catalog status filters <completed>
 
 - Add filters for all catalog entries, new entries, installed entries, and entries with updates.
 - Apply status filters together with the existing case-insensitive text search.
 - Preserve the selected catalog entry when it remains visible after filtering.
 - Keep install/update status and details synchronized with the filtered selection.
+- Verify the Windows GUI build and existing test suite.
+
+
+**Status:** implemented with four filters (all, new, installed, updates).
+Filters combine with text search and preserve selection when possible.
+Windows and Ubuntu CI passed (run `51918775118`); README and roadmap CI
+passed (runs `51918787069` and `51918790274`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.31 — Catalog sorting <in progress>
+
+- Add sorting by mod name (case-insensitive, with ID as a deterministic tie-breaker).
+- Add sorting by status (new, installed, update available), with name as the secondary key.
+- Keep sorting compatible with text search and status filters.
+- Preserve the selected catalog entry when it remains visible.
 - Verify the Windows GUI build and existing test suite.
