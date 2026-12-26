@@ -13,6 +13,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Catalog filters for all mods, new mods, installed mods, and available updates
 - Catalog sorting by name (A–Z or Z–A) or installation/update status
 - Catalog result count showing visible entries against the full catalog size
+- Context-aware catalog empty-state guidance for empty catalogs and unmatched search/filter combinations
 - Online catalog metadata refresh over HTTPS
 - Catalog package downloads with SHA-256 verification
 - ZIP archive preflight checks and safe extraction to a staging directory
