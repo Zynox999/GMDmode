@@ -11,6 +11,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Installed mods are listed in a stable alphabetical order
 - Catalog search is case-insensitive and preserves the selected entry while filtering
 - Catalog filters for all mods, new mods, installed mods, and available updates
+- Catalog sorting by name or installation/update status
 - Online catalog metadata refresh over HTTPS
 - Catalog package downloads with SHA-256 verification
 - ZIP archive preflight checks and safe extraction to a staging directory
