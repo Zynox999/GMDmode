@@ -228,3 +228,12 @@ name, and status sorting. Windows and Ubuntu build/test CI passed (run
 `51937545099` and `51937559217`).
 
 **Acceptance criteria:** met.
+
+
+## Stage 13.33 — Catalog result count <in progress>
+
+- Display the number of catalog entries currently visible after search and filters.
+- Display the total number of entries in the loaded catalog.
+- Update the count whenever the search query or status filter changes.
+- Keep the count visible when no entries match.
+- Verify the Windows GUI build and existing test suite.
