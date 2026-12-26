@@ -230,10 +230,24 @@ name, and status sorting. Windows and Ubuntu build/test CI passed (run
 **Acceptance criteria:** met.
 
 
-## Stage 13.33 — Catalog result count <in progress>
+## Stage 13.33 — Catalog result count <completed>
 
 - Display the number of catalog entries currently visible after search and filters.
 - Display the total number of entries in the loaded catalog.
 - Update the count whenever the search query or status filter changes.
 - Keep the count visible when no entries match.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implemented. The catalog shows visible and total entry counts,
+including zero-result states. Windows and Ubuntu build/test CI passed (run
+`51941394626`); README and roadmap updates passed CI (runs
+`51941406674` and `51941422601`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.34 — Context-aware catalog empty states <in progress>
+
+- Distinguish an empty catalog file from search/filter combinations with no matches.
+- Give the user a useful next step for each empty state.
+- Keep the catalog result count visible in every empty state.
 - Verify the Windows GUI build and existing test suite.
