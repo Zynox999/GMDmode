@@ -387,6 +387,8 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Status"));
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Name (Z-A)"));
         SendMessageW(g_catalog_sort, CB_SETCURSEL, 0, 0);
+        g_catalog_count = make(L"STATIC", L"Showing 0 of 0 mods", 0,
+                               570, 86, 194, 24, 0);
         make(L"BUTTON", L"Update online", BS_PUSHBUTTON,
              420, 44, 150, 30, ID_CATALOG_UPDATE);
         make(L"BUTTON", L"Install selected", BS_PUSHBUTTON,
@@ -619,6 +621,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_search = nullptr;
         g_catalog_filter = nullptr;
         g_catalog_sort = nullptr;
+        g_catalog_count = nullptr;
         g_catalog_list = nullptr;
         g_catalog_details = nullptr;
         g_catalog_status = nullptr;
