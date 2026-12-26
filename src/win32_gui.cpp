@@ -303,6 +303,13 @@ void refresh_catalog_list() {
         }
     }
 
+    if (g_catalog_count && IsWindow(g_catalog_count)) {
+        const std::wstring count_text = L"Showing " +
+            std::to_wstring(g_visible_catalog_entries.size()) + L" of " +
+            std::to_wstring(catalog_total) + L" mods";
+        SetWindowTextW(g_catalog_count, count_text.c_str());
+    }
+
     if (g_visible_catalog_entries.empty()) {
         SetWindowTextW(g_catalog_details,
             L"No catalog entries found. Check catalog/index.ini.");
