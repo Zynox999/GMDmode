@@ -433,7 +433,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_details = make(L"EDIT", L"",
             WS_BORDER | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
             424, 122, 340, 296, ID_CATALOG_DETAILS);
-        make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 720, 24, 0);
+        make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 520, 24, 0);
         g_catalog_status = make(L"STATIC", L"Ready", 0, 16, 466, 720, 24, 1017);
         g_catalog_progress = make(PROGRESS_CLASSW, L"", PBS_SMOOTH | PBS_MARQUEE,
                                   16, 492, 748, 16, 1018);
