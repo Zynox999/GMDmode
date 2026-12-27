@@ -407,10 +407,16 @@ declaration was fixed after the first Windows CI run.
 passed.
 
 
-## Stage 13.45 — Remember catalog window placement <planned>
+## Stage 13.45 — Remember catalog window placement <in progress>
 
 - Save the catalog window position and size when the user moves or resizes it.
 - Restore the saved placement when the catalog window is created.
 - Validate the saved rectangle against the current desktop work area and fall back to a safe default if it is off-screen or invalid.
 - Keep the existing hide/reopen behavior and catalog preference persistence intact.
 - Verify the Windows GUI build and existing test suite.
+
+**Status:** implementation and README documentation have been pushed.
+The catalog stores its last valid rectangle in `catalog/preferences.ini`,
+restores it only when it fully fits within an available monitor work area,
+and otherwise leaves Windows' default placement unchanged. CI verification
+is pending.
