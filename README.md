@@ -10,7 +10,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Mod metadata validation, installation from folders, and safe removal
 - Installed mods are listed in a stable alphabetical order
 - Catalog search is case-insensitive and preserves the selected entry while filtering
-- Independent catalog filters for installation status and package verification availability, with visible active-filter/search feedback, saved catalog preferences that persist between application launches, and a one-click clear-filters control
+- Independent catalog filters for installation status and package verification availability, with visible active-filter/search feedback, saved catalog preferences and selected-mod restoration between application launches, and a one-click clear-filters control
 - Catalog sorting by name (A–Z or Z–A), author (A–Z), or installation/update status
 - Catalog result count showing visible entries against the full catalog size
 - Catalog details display the expected package SHA-256 digest when provided
@@ -109,3 +109,6 @@ The catalog displays an **Active** summary beneath the controls, showing the cur
 
 
 The catalog saves its search text, installation-status filter, package-verification filter, and sort mode in `catalog/preferences.ini`. These preferences are restored on the next launch and updated as controls change. Closing the catalog also hides it rather than destroying it, preserving the live window state during the current session. Use **Clear filters** to reset the search and both filters; the sort choice is intentionally preserved.
+
+
+The catalog also remembers the selected mod ID in `catalog/preferences.ini`. When the catalog is reopened or the application starts again, that entry is reselected if it still exists and matches the active search and filters. If it is not visible, the first matching entry is selected without discarding the remembered ID.
