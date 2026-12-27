@@ -259,9 +259,25 @@ unmatched search/filter results. Windows and Ubuntu build/test CI passed
 
 **Acceptance criteria:** met.
 
-## Stage 13.35 — Show package integrity digest in catalog details <in progress>
+## Stage 13.35 — Show package integrity digest in catalog details <completed>
 
 - Display the catalog-provided SHA-256 digest in the selected mod details.
 - Clearly indicate when the catalog entry does not provide a digest.
 - Keep the digest synchronized when selection or filtering changes.
+- Verify the Windows GUI build and existing test suite.
+
+
+**Status:** implemented. Catalog details show the provided SHA-256 digest or
+"Not provided", and the value stays synchronized with the selected entry.
+Windows and Ubuntu build/test CI passed (run `52075606965`); README and
+roadmap updates passed CI (runs `52075617830` and `52075622264`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.36 — Sort catalog by author <in progress>
+
+- Add an Author (A-Z) sorting option to the mod catalog.
+- Compare author names case-insensitively.
+- Use mod name and then mod ID as deterministic tie-breakers.
+- Keep author sorting compatible with search, status filters, and selection preservation.
 - Verify the Windows GUI build and existing test suite.
