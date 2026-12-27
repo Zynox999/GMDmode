@@ -422,3 +422,17 @@ unchanged.
 
 **CI:** Build and Test runs `52082477260` (code), `52082484736` (README),
 and `52082494505` (roadmap) — Windows and Ubuntu builds and tests passed.
+
+
+## Stage 13.46 — Responsive catalog layout <in progress>
+
+- Resize the catalog list and details panes with the window's content area.
+- Keep the lower result, active-filter, progress, and cancel controls positioned relative to the window edges.
+- Enforce a minimum tracking size so the layout remains usable.
+- Preserve the existing saved window placement and catalog preferences.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implementation and README documentation have been pushed.
+The catalog's list and details panes now expand with the window, and the
+lower controls reposition with the available client area. A minimum tracking
+size prevents the layout from collapsing. CI verification is pending.
