@@ -274,10 +274,23 @@ roadmap updates passed CI (runs `52075617830` and `52075622264`).
 
 **Acceptance criteria:** met.
 
-## Stage 13.36 — Sort catalog by author <in progress>
+## Stage 13.36 — Sort catalog by author <completed>
 
 - Add an Author (A-Z) sorting option to the mod catalog.
 - Compare author names case-insensitively.
 - Use mod name and then mod ID as deterministic tie-breakers.
 - Keep author sorting compatible with search, status filters, and selection preservation.
+- Verify the Windows GUI build and existing test suite.
+
+
+**Status:** implemented. The catalog supports case-insensitive author sorting with mod name and ID tie-breakers. Windows and Ubuntu build/test CI passed (run `52077864795`); README and roadmap updates passed CI (runs `52077870677` and `52077874569`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.37 — Reverse author sorting <in progress>
+
+- Add an Author (Z-A) catalog sorting option.
+- Compare author names case-insensitively in descending order.
+- Use mod name and then mod ID as deterministic tie-breakers.
+- Keep reverse author sorting compatible with search, status filters, and selection preservation.
 - Verify the Windows GUI build and existing test suite.
