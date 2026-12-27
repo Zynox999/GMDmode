@@ -94,3 +94,6 @@ The `enabled` field is saved in `mod.ini`. In the Windows manager, enabling a mo
 
 See [Native Mod API](docs/MOD_API.md) for the first draft of the native module interface.
 See [Development Roadmap](docs/ROADMAP.md) for the development plan.
+
+
+Catalog sorting also supports author names in ascending (A-Z) and descending (Z-A) order. Author comparisons ignore letter case; ties are resolved by mod name and then mod ID. Sorting remains compatible with catalog search, status filters, and selection preservation.
