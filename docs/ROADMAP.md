@@ -338,7 +338,7 @@ README and roadmap updates passed CI (runs `52079579711` and
 
 **Acceptance criteria:** met.
 
-## Stage 13.41 — Catalog filter feedback <in progress>
+## Stage 13.41 — Catalog filter feedback <completed>
 
 - Make the active status and package-verification filters easy to identify.
 - Keep the active-filter feedback synchronized with search and filter changes.
@@ -350,13 +350,21 @@ README and roadmap updates passed CI (runs `52079579711` and
 shows an `Active` summary for non-empty search text and non-default status or
 package-verification filters. Long search text is shortened only in the
 summary. The existing status line and active-filter summary use separate
-non-overlapping areas. CI verification is pending.
+non-overlapping areas. Windows/Ubuntu build and test CI passed (run
+`52079863632`); README and roadmap updates passed CI (runs
+`52079872159` and `52079882105`).
 
-## Stage 13.42 — Catalog filter state persistence <planned>
+**Acceptance criteria:** met.
+
+## Stage 13.42 — Catalog filter state persistence <in progress>
 
 - Preserve the current search and filter selections when the catalog window is hidden and reopened during the same application session.
 - Keep clear-filters behavior as the explicit way to restore default search and filters.
 - Ensure catalog refreshes do not reset the user's current filter choices.
 - Verify the Windows GUI build and existing test suite.
 
-**Status:** planned. No implementation is claimed for this stage.
+**Status:** implementation and documentation have been pushed. Closing the
+catalog window now hides it instead of destroying it, retaining the search,
+status filter, package filter, and sort selection for the current application
+session. The existing clear-filters button remains the explicit reset.
+CI verification is pending.
