@@ -523,6 +523,41 @@ void restore_catalog_window_placement(HWND window) {
     g_catalog_restoring_placement = false;
 }
 
+void layout_catalog_window(HWND window) {
+    if (!g_catalog_list || !g_catalog_details || !g_catalog_progress) return;
+    RECT client{};
+    if (!GetClientRect(window, &client)) return;
+    const int width = client.right - client.left;
+    const int height = client.bottom - client.top;
+    constexpr int margin = 16;
+    constexpr int gap = 18;
+    constexpr int content_top = 122;
+    constexpr int bottom_area = 142;
+    const int content_bottom = (std::max)(content_top + 120, height - bottom_area);
+    const int content_height = content_bottom - content_top;
+    const int available_width = (std::max)(560, width - margin * 2 - gap);
+    const int left_width = available_width / 2;
+    const int right_x = margin + left_width + gap;
+    const int right_width = (std::max)(240, width - right_x - margin);
+    SetWindowPos(g_catalog_list, nullptr, margin, content_top, left_width,
+                 content_height, SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(g_catalog_details, nullptr, right_x, content_top, right_width,
+                 content_height, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (g_catalog_count)
+        SetWindowPos(g_catalog_count, nullptr, width - 210, height - 122, 194, 24,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+    if (g_catalog_active_filters)
+        SetWindowPos(g_catalog_active_filters, nullptr, right_x, height - 94,
+                     right_width, 24, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (g_catalog_progress)
+        SetWindowPos(g_catalog_progress, nullptr, margin, height - 68,
+                     (std::max)(300, width - margin * 2), 16,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+    if (g_catalog_cancel)
+        SetWindowPos(g_catalog_cancel, nullptr, width - 150, height - 44, 114, 30,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                      WPARAM wparam, LPARAM lparam) {
     switch (message) {
@@ -594,8 +629,18 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         restore_catalog_window_placement(window);
         return 0;
     }
+    case WM_GETMINMAXINFO: {
+        auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+        limits->ptMinTrackSize.x = 800;
+        limits->ptMinTrackSize.y = 600;
+        return 0;
+    }
     case WM_MOVE:
+        if (IsWindowVisible(window) && !g_catalog_restoring_placement)
+            save_catalog_window_placement(window);
+        return 0;
     case WM_SIZE:
+        layout_catalog_window(window);
         if (IsWindowVisible(window) && !g_catalog_restoring_placement)
             save_catalog_window_placement(window);
         return 0;
