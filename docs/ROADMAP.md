@@ -372,7 +372,7 @@ Windows and Ubuntu build/test CI passed (run `52080784285`); README and roadmap 
 **Acceptance criteria:** met.
 
 
-## Stage 13.43 — Persist catalog preferences between launches <in progress>
+## Stage 13.43 — Persist catalog preferences between launches <completed>
 
 - Save the catalog search text when it changes.
 - Save installation-status and package-verification filter selections.
@@ -386,3 +386,17 @@ Windows and Ubuntu build/test CI passed (run `52080784285`); README and roadmap 
 Search and dropdown changes are saved automatically; Clear filters writes the
 reset search and filter values while preserving the sort mode. CI verification
 is pending.
+
+
+## Stage 13.44 — Remember catalog selection between launches <in progress>
+
+- Save the ID of the selected catalog entry.
+- Restore that entry after catalog preferences are loaded.
+- Keep selection restoration compatible with search, status/package filters, and sorting.
+- If the saved entry is not currently visible, select the first matching result without discarding the saved ID.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implementation has been pushed. The selected mod ID is saved in
+`catalog/preferences.ini` when the user selects an entry and is restored on
+the next catalog creation. If filters hide the saved entry, the first visible
+result is selected while the saved ID is retained. CI verification is pending.
