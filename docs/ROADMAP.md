@@ -338,12 +338,25 @@ README and roadmap updates passed CI (runs `52079579711` and
 
 **Acceptance criteria:** met.
 
-## Stage 13.41 — Catalog filter feedback <planned>
+## Stage 13.41 — Catalog filter feedback <in progress>
 
 - Make the active status and package-verification filters easy to identify.
 - Keep the active-filter feedback synchronized with search and filter changes.
 - Ensure the feedback does not overlap the catalog controls at the supported window size.
 - Preserve current sorting, selection, and clear-filter behavior.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implementation and documentation have been pushed. The catalog
+shows an `Active` summary for non-empty search text and non-default status or
+package-verification filters. Long search text is shortened only in the
+summary. The existing status line and active-filter summary use separate
+non-overlapping areas. CI verification is pending.
+
+## Stage 13.42 — Catalog filter state persistence <planned>
+
+- Preserve the current search and filter selections when the catalog window is hidden and reopened during the same application session.
+- Keep clear-filters behavior as the explicit way to restore default search and filters.
+- Ensure catalog refreshes do not reset the user's current filter choices.
 - Verify the Windows GUI build and existing test suite.
 
 **Status:** planned. No implementation is claimed for this stage.
