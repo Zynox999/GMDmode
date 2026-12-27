@@ -318,7 +318,7 @@ passed CI (runs `52078922834` and `52078927226`).
 
 **Acceptance criteria:** met for package-availability filtering.
 
-## Stage 13.39 — Independent catalog filter dimensions <planned>
+## Stage 13.39 — Independent catalog filter dimensions <in progress>
 
 - Separate installation-status filtering from package-availability filtering.
 - Allow a user to combine one installation-status choice with one package-availability choice.
