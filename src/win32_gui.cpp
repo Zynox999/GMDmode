@@ -338,6 +338,7 @@ void refresh_catalog_list() {
         L"\r\nVersion: " + widen(entry.version) +
         L"\r\nAuthor: " + widen(entry.author) +
         L"\r\nStatus: " + status +
+        L"\r\nSHA-256: " + (entry.sha256.empty() ? L"Not provided" : widen(entry.sha256)) +
         L"\r\n\r\n" + widen(entry.description) +
         L"\r\n\r\n" + (entry.package_url.empty() || entry.sha256.empty()
             ? L"No verified package is available."
@@ -355,6 +356,7 @@ void select_catalog_entry() {
         L"\r\nVersion: " + widen(entry.version) +
         L"\r\nAuthor: " + widen(entry.author) +
         L"\r\nStatus: " + catalog_install_status(entry) +
+        L"\r\nSHA-256: " + (entry.sha256.empty() ? L"Not provided" : widen(entry.sha256)) +
         L"\r\n\r\n" + widen(entry.description) +
         L"\r\n\r\n" + (entry.package_url.empty() || entry.sha256.empty()
                 ? L"No verified package is available."
