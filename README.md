@@ -11,7 +11,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Installed mods are listed in a stable alphabetical order
 - Catalog search is case-insensitive and preserves the selected entry while filtering
 - Catalog filters for all mods, new mods, installed mods, and available updates
-- Catalog sorting by name (A–Z or Z–A) or installation/update status
+- Catalog sorting by name (A–Z or Z–A), author (A–Z), or installation/update status
 - Catalog result count showing visible entries against the full catalog size
 - Catalog details display the expected package SHA-256 digest when provided
 - Context-aware catalog empty-state guidance for empty catalogs and unmatched search/filter combinations
