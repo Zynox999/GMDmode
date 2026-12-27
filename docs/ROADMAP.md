@@ -415,8 +415,10 @@ passed.
 - Keep the existing hide/reopen behavior and catalog preference persistence intact.
 - Verify the Windows GUI build and existing test suite.
 
-**Status:** implementation and README documentation have been pushed.
-The catalog stores its last valid rectangle in `catalog/preferences.ini`,
-restores it only when it fully fits within an available monitor work area,
-and otherwise leaves Windows' default placement unchanged. CI verification
-is pending.
+**Status:** completed. The catalog stores its last valid rectangle in
+`catalog/preferences.ini`, restores it only when it fully fits within an
+available monitor work area, and otherwise leaves Windows' default placement
+unchanged.
+
+**CI:** Build and Test runs `52082477260` (code), `52082484736` (README),
+and `52082494505` (roadmap) — Windows and Ubuntu builds and tests passed.
