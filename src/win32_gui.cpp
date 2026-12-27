@@ -415,8 +415,6 @@ void load_catalog_preferences() {
     GetPrivateProfileStringW(L"Catalog", L"Search", L"", search,
                              static_cast<DWORD>(std::size(search)),
                              catalog_preferences_path());
-    SetWindowTextW(g_catalog_search, search);
-
     const int status = GetPrivateProfileIntW(L"Catalog", L"StatusFilter", 0,
                                              catalog_preferences_path());
     const int package = GetPrivateProfileIntW(L"Catalog", L"PackageFilter", 0,
@@ -427,8 +425,8 @@ void load_catalog_preferences() {
     SendMessageW(g_catalog_package_filter, CB_SETCURSEL,
                  package >= 0 && package <= 2 ? package : 0, 0);
     SendMessageW(g_catalog_sort, CB_SETCURSEL, sort >= 0 && sort <= 4 ? sort : 0, 0);
+    SetWindowTextW(g_catalog_search, search);
 }
-
 void save_catalog_preferences() {
     if (!g_catalog_search || !g_catalog_filter ||
         !g_catalog_package_filter || !g_catalog_sort) return;
@@ -534,20 +532,16 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             return 0;
         }
         if (LOWORD(wparam) == ID_CATALOG_SEARCH && HIWORD(wparam) == EN_CHANGE) {
+            save_catalog_preferences();
             refresh_catalog_list();
             return 0;
         }
         if ((LOWORD(wparam) == ID_CATALOG_FILTER ||
              LOWORD(wparam) == ID_CATALOG_PACKAGE_FILTER ||
              LOWORD(wparam) == ID_CATALOG_SORT) && HIWORD(wparam) == CBN_SELCHANGE) {
+            save_catalog_preferences();
             refresh_catalog_list();
             return 0;
-        }
-        if ((LOWORD(wparam) == ID_CATALOG_SEARCH && HIWORD(wparam) == EN_CHANGE) ||
-            ((LOWORD(wparam) == ID_CATALOG_FILTER ||
-              LOWORD(wparam) == ID_CATALOG_PACKAGE_FILTER ||
-              LOWORD(wparam) == ID_CATALOG_SORT) && HIWORD(wparam) == CBN_SELCHANGE)) {
-            save_catalog_preferences();
         }
         if (LOWORD(wparam) == ID_CATALOG_LIST && HIWORD(wparam) == LBN_SELCHANGE) {
             select_catalog_entry();
