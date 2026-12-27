@@ -66,6 +66,7 @@ HWND g_details = nullptr;
 HWND g_log_window = nullptr;
 HWND g_log_view = nullptr;
 HWND g_catalog_window = nullptr;
+bool g_catalog_restoring_placement = false;
 HWND g_catalog_search = nullptr;
 HWND g_catalog_filter = nullptr;
 HWND g_catalog_package_filter = nullptr;
@@ -465,6 +466,63 @@ void save_catalog_preferences() {
                                catalog_preferences_path());
 }
 
+void save_catalog_window_placement(HWND window) {
+    if (!window || !IsWindow(window) || g_catalog_restoring_placement) return;
+    RECT rectangle{};
+    if (!GetWindowRect(window, &rectangle)) return;
+    const int width = rectangle.right - rectangle.left;
+    const int height = rectangle.bottom - rectangle.top;
+    if (width < 400 || height < 300 || width > 10000 || height > 10000) return;
+
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    const HMONITOR handle = MonitorFromRect(&rectangle, MONITOR_DEFAULTTONULL);
+    if (!handle || !GetMonitorInfoW(handle, &monitor)) return;
+    const RECT& work = monitor.rcWork;
+    if (rectangle.left < work.left || rectangle.top < work.top ||
+        rectangle.right > work.right || rectangle.bottom > work.bottom) return;
+
+    std::error_code error;
+    std::filesystem::create_directories("catalog", error);
+    const auto write_number = [](const wchar_t* key, int value) {
+        const std::wstring text = std::to_wstring(value);
+        WritePrivateProfileStringW(L"CatalogWindow", key, text.c_str(),
+                                   catalog_preferences_path());
+    };
+    write_number(L"Left", rectangle.left);
+    write_number(L"Top", rectangle.top);
+    write_number(L"Width", width);
+    write_number(L"Height", height);
+}
+
+void restore_catalog_window_placement(HWND window) {
+    constexpr int missing = -99999;
+    const int left = GetPrivateProfileIntW(L"CatalogWindow", L"Left", missing,
+                                           catalog_preferences_path());
+    const int top = GetPrivateProfileIntW(L"CatalogWindow", L"Top", missing,
+                                          catalog_preferences_path());
+    const int width = GetPrivateProfileIntW(L"CatalogWindow", L"Width", missing,
+                                            catalog_preferences_path());
+    const int height = GetPrivateProfileIntW(L"CatalogWindow", L"Height", missing,
+                                             catalog_preferences_path());
+    if (left == missing || top == missing || width < 400 || height < 300 ||
+        width > 10000 || height > 10000) return;
+
+    RECT rectangle{left, top, left + width, top + height};
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    const HMONITOR handle = MonitorFromRect(&rectangle, MONITOR_DEFAULTTONULL);
+    if (!handle || !GetMonitorInfoW(handle, &monitor)) return;
+    const RECT& work = monitor.rcWork;
+    if (rectangle.left < work.left || rectangle.top < work.top ||
+        rectangle.right > work.right || rectangle.bottom > work.bottom) return;
+
+    g_catalog_restoring_placement = true;
+    SetWindowPos(window, nullptr, left, top, width, height,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
+    g_catalog_restoring_placement = false;
+}
+
 LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                      WPARAM wparam, LPARAM lparam) {
     switch (message) {
@@ -533,8 +591,14 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                 650, 516, 114, 30, ID_CATALOG_CANCEL);
         EnableWindow(g_catalog_cancel, FALSE);
         refresh_catalog_list();
+        restore_catalog_window_placement(window);
         return 0;
     }
+    case WM_MOVE:
+    case WM_SIZE:
+        if (IsWindowVisible(window) && !g_catalog_restoring_placement)
+            save_catalog_window_placement(window);
+        return 0;
     case WM_COMMAND:
         if (LOWORD(wparam) == ID_CATALOG_CANCEL && g_catalog_install_running) {
             g_catalog_install_cancel.store(true, std::memory_order_relaxed);
@@ -751,6 +815,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
     }
     case WM_CLOSE:
         save_catalog_preferences();
+        save_catalog_window_placement(window);
         if (g_catalog_install_running) {
             MessageBoxW(window, L"Please wait for the current installation to finish.",
                         L"GMDmode", MB_OK | MB_ICONINFORMATION);
