@@ -269,6 +269,11 @@ void refresh_catalog_list() {
                 const int right_rank = status_rank(right);
                 if (left_rank != right_rank) return left_rank < right_rank;
             }
+            if (sort_mode == 3) {
+                const std::wstring left_author = lower(widen(left.author));
+                const std::wstring right_author = lower(widen(right.author));
+                if (left_author != right_author) return left_author < right_author;
+            }
             const std::wstring left_name = lower(widen(left.name));
             const std::wstring right_name = lower(widen(right.name));
             if (left_name != right_name) {
@@ -395,6 +400,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Name (A-Z)"));
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Status"));
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Name (Z-A)"));
+        SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Author (A-Z)"));
         SendMessageW(g_catalog_sort, CB_SETCURSEL, 0, 0);
         g_catalog_count = make(L"STATIC", L"Showing 0 of 0 mods", 0,
                                570, 86, 194, 24, 0);
