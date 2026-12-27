@@ -318,11 +318,28 @@ passed CI (runs `52078922834` and `52078927226`).
 
 **Acceptance criteria:** met for package-availability filtering.
 
-## Stage 13.39 — Independent catalog filter dimensions <in progress>
+## Stage 13.39 — Independent catalog filter dimensions <completed>
 
 - Separate installation-status filtering from package-availability filtering.
 - Allow a user to combine one installation-status choice with one package-availability choice.
 - Keep both filter dimensions compatible with text search and sorting.
 - Preserve the selected catalog entry when it remains visible.
 - Keep empty-state guidance and result counts accurate for combined filters.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implemented. The catalog now has independent status and package
+verification dropdowns. Their selections combine with each other, text search,
+and sorting; the result count and empty state account for both. Selection is
+preserved when the chosen entry remains visible. Windows/Ubuntu build and test
+CI passed (run `52079213739`); README and roadmap updates passed CI (runs
+`52079223054`, `52079231226`, and `52079248657`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.40 — Clear catalog filters <in progress>
+
+- Add a clear-filters control for the catalog search and both filter dropdowns.
+- Restore the default status and package choices without changing the sort order.
+- Refresh the visible catalog and result count immediately.
+- Keep selection stable when the previously selected entry remains visible.
 - Verify the Windows GUI build and existing test suite.
