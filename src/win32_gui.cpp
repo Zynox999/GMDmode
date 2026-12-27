@@ -70,6 +70,7 @@ HWND g_catalog_filter = nullptr;
 HWND g_catalog_package_filter = nullptr;
 HWND g_catalog_sort = nullptr;
 HWND g_catalog_count = nullptr;
+HWND g_catalog_active_filters = nullptr;
 HWND g_catalog_list = nullptr;
 HWND g_catalog_details = nullptr;
 HWND g_catalog_status = nullptr;
@@ -327,6 +328,28 @@ void refresh_catalog_list() {
         SetWindowTextW(g_catalog_count, count_text.c_str());
     }
 
+    if (g_catalog_active_filters && IsWindow(g_catalog_active_filters)) {
+        std::wstring active = L"Active: ";
+        bool has_active_filter = false;
+        const auto append_filter = [&](const std::wstring& value) {
+            if (has_active_filter) active += L" | ";
+            active += value;
+            has_active_filter = true;
+        };
+        if (!query.empty()) {
+            std::wstring short_query = query;
+            if (short_query.size() > 28) short_query = short_query.substr(0, 25) + L"...";
+            append_filter(L"Search: " + short_query);
+        }
+        if (status_filter == 1) append_filter(L"Status: New");
+        else if (status_filter == 2) append_filter(L"Status: Installed");
+        else if (status_filter == 3) append_filter(L"Status: Updates");
+        if (package_filter == 1) append_filter(L"Package: Verified");
+        else if (package_filter == 2) append_filter(L"Package: Not verified");
+        if (!has_active_filter) active += L"none";
+        SetWindowTextW(g_catalog_active_filters, active.c_str());
+    }
+
     if (g_visible_catalog_entries.empty()) {
         std::wstring empty_message;
         if (catalog_total == 0) {
@@ -437,7 +460,9 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 390, 24, 0);
         make(L"BUTTON", L"Clear filters", BS_PUSHBUTTON,
              420, 432, 130, 30, ID_CATALOG_CLEAR_FILTERS);
-        g_catalog_status = make(L"STATIC", L"Ready", 0, 16, 466, 720, 24, 1017);
+        g_catalog_status = make(L"STATIC", L"Ready", 0, 16, 466, 390, 24, 1017);
+        g_catalog_active_filters = make(L"STATIC", L"Active: none", 0,
+                                        420, 466, 344, 24, 0);
         g_catalog_progress = make(PROGRESS_CLASSW, L"", PBS_SMOOTH | PBS_MARQUEE,
                                   16, 492, 748, 16, 1018);
         SendMessageW(g_catalog_progress, PBM_SETRANGE, 0, MAKELPARAM(0, 100));
@@ -674,6 +699,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_package_filter = nullptr;
         g_catalog_sort = nullptr;
         g_catalog_count = nullptr;
+        g_catalog_active_filters = nullptr;
         g_catalog_list = nullptr;
         g_catalog_details = nullptr;
         g_catalog_status = nullptr;
