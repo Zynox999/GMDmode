@@ -245,9 +245,23 @@ including zero-result states. Windows and Ubuntu build/test CI passed (run
 
 **Acceptance criteria:** met.
 
-## Stage 13.34 — Context-aware catalog empty states <in progress>
+## Stage 13.34 — Context-aware catalog empty states <completed>
 
 - Distinguish an empty catalog file from search/filter combinations with no matches.
 - Give the user a useful next step for each empty state.
 - Keep the catalog result count visible in every empty state.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implemented with separate guidance for an empty catalog and
+unmatched search/filter results. Windows and Ubuntu build/test CI passed
+(run `51956068145`); README and roadmap updates passed CI
+(runs `51956092396` and `51956094641`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.35 — Show package integrity digest in catalog details <in progress>
+
+- Display the catalog-provided SHA-256 digest in the selected mod details.
+- Clearly indicate when the catalog entry does not provide a digest.
+- Keep the digest synchronized when selection or filtering changes.
 - Verify the Windows GUI build and existing test suite.
