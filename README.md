@@ -10,7 +10,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Mod metadata validation, installation from folders, and safe removal
 - Installed mods are listed in a stable alphabetical order
 - Catalog search is case-insensitive and preserves the selected entry while filtering
-- Independent catalog filters for installation status and package verification availability
+- Independent catalog filters for installation status and package verification availability, with a one-click clear-filters control
 - Catalog sorting by name (A–Z or Z–A), author (A–Z), or installation/update status
 - Catalog result count showing visible entries against the full catalog size
 - Catalog details display the expected package SHA-256 digest when provided
@@ -100,3 +100,6 @@ Catalog sorting also supports author names in ascending (A-Z) and descending (Z-
 
 
 The catalog has independent installation-status and package-availability filters. They can be combined with each other, text search, and sorting. Package verification requires both a package URL and a SHA-256 digest.
+
+
+The catalog's **Clear filters** control clears the search and restores both filter dropdowns to their defaults while leaving the selected sort order unchanged.
