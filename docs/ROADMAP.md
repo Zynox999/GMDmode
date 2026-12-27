@@ -287,10 +287,23 @@ roadmap updates passed CI (runs `52075617830` and `52075622264`).
 
 **Acceptance criteria:** met.
 
-## Stage 13.37 — Reverse author sorting <in progress>
+## Stage 13.37 — Reverse author sorting <completed>
 
 - Add an Author (Z-A) catalog sorting option.
 - Compare author names case-insensitively in descending order.
 - Use mod name and then mod ID as deterministic tie-breakers.
 - Keep reverse author sorting compatible with search, status filters, and selection preservation.
+- Verify the Windows GUI build and existing test suite.
+
+
+**Status:** implemented. The catalog supports case-insensitive author sorting in descending order, with name and ID tie-breakers. Windows and Ubuntu build/test CI passed (run `52078148381`); README and roadmap updates passed CI (runs `52078151462` and `52078155607`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.38 — Package availability filters <in progress>
+
+- Add a filter for catalog entries with both a package URL and SHA-256 digest.
+- Add a complementary filter for entries missing either required field.
+- Keep package filters combinable with text search and installation-status filters.
+- Preserve selected entries when they remain visible after filtering.
 - Verify the Windows GUI build and existing test suite.
