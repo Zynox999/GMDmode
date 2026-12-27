@@ -297,6 +297,10 @@ void refresh_catalog_list() {
         if (filter == 1 && is_installed) continue;
         if (filter == 2 && !is_installed) continue;
         if (filter == 3 && !has_update) continue;
+        const bool has_verified_package =
+            !entry.package_url.empty() && !entry.sha256.empty();
+        if (filter == 4 && !has_verified_package) continue;
+        if (filter == 5 && has_verified_package) continue;
 
         const auto index = g_visible_catalog_entries.size();
         g_visible_catalog_entries.push_back(entry);
@@ -396,6 +400,8 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"New"));
         SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Installed"));
         SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Updates"));
+        SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Verified packages"));
+        SendMessageW(g_catalog_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"No verified package"));
         SendMessageW(g_catalog_filter, CB_SETCURSEL, 0, 0);
         make(L"STATIC", L"Sort:", 0, 300, 88, 44, 24, 0);
         g_catalog_sort = make(L"COMBOBOX", L"", WS_BORDER | CBS_DROPDOWNLIST | WS_VSCROLL,
