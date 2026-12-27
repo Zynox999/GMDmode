@@ -13,6 +13,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Independent catalog filters for installation status and package verification availability, with visible active-filter/search feedback, saved catalog preferences and selected-mod restoration between application launches, and a one-click clear-filters control
 - Catalog sorting by name (A–Z or Z–A), author (A–Z), or installation/update status
 - Catalog result count showing visible entries against the full catalog size
+- Catalog list and details panes resize with the window, with a minimum window size to keep controls usable
 - Catalog details display the expected package SHA-256 digest when provided
 - Context-aware catalog empty-state guidance for empty catalogs and unmatched search/filter combinations
 - Online catalog metadata refresh over HTTPS
@@ -114,3 +115,6 @@ The catalog saves its search text, installation-status filter, package-verificat
 The catalog also remembers the selected mod ID in `catalog/preferences.ini`. When the catalog is reopened or the application starts again, that entry is reselected if it still exists and matches the active search and filters. If it is not visible, the first matching entry is selected without discarding the remembered ID.
 
 The catalog window also saves its last valid position and size in `catalog/preferences.ini`. On startup it restores that placement only when the full window rectangle fits within a currently available monitor work area; invalid or off-screen settings leave Windows' default placement unchanged.
+
+
+When the catalog window is resized, the mod list and details pane expand with the available content area. The lower count, active-filter, progress, and cancel controls reposition with the window. A minimum tracking size prevents the layout from collapsing below a usable size.
