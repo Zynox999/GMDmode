@@ -690,7 +690,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                         L"GMDmode", MB_OK | MB_ICONINFORMATION);
             return 0;
         }
-        DestroyWindow(window);
+        ShowWindow(window, SW_HIDE);
         return 0;
     case WM_DESTROY:
         g_catalog_window = nullptr;
