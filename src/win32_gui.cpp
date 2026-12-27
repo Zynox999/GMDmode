@@ -82,6 +82,7 @@ HBRUSH g_background = nullptr;
 geode::ModManager g_manager{"mods"};
 geode::CatalogManager g_catalog{"catalog/index.ini"};
 std::vector<geode::CatalogEntry> g_visible_catalog_entries;
+std::wstring g_catalog_saved_selection;
 geode::NativeModLoader g_loader;
 std::vector<geode::ModInfo> g_visible_mods;
 bool g_initial_load_attempted = false;
@@ -248,6 +249,11 @@ void refresh_catalog_list() {
             [](wchar_t character) { return static_cast<wchar_t>(towlower(character)); });
         return value;
     };
+    if (previously_selected_id.empty() && !g_catalog_saved_selection.empty()) {
+        previously_selected_id = std::string(g_catalog_saved_selection.begin(),
+                                              g_catalog_saved_selection.end());
+    }
+
     const std::wstring normalized_query = lower(query);
     const auto installed = g_manager.discover();
     const LRESULT status_filter = g_catalog_filter
@@ -392,6 +398,8 @@ void select_catalog_entry() {
     if (selected == LB_ERR ||
         static_cast<std::size_t>(selected) >= g_visible_catalog_entries.size()) return;
     const auto& entry = g_visible_catalog_entries[static_cast<std::size_t>(selected)];
+    g_catalog_saved_selection = widen(entry.id);
+    save_catalog_preferences();
     const std::wstring details = L"Name: " + widen(entry.name) +
         L"\r\nID: " + widen(entry.id) +
         L"\r\nVersion: " + widen(entry.version) +
@@ -422,6 +430,11 @@ void load_catalog_preferences() {
                                               catalog_preferences_path());
     const int sort = GetPrivateProfileIntW(L"Catalog", L"SortMode", 0,
                                            catalog_preferences_path());
+    wchar_t selected_id[512]{};
+    GetPrivateProfileStringW(L"Catalog", L"SelectedModId", L"", selected_id,
+                             static_cast<DWORD>(std::size(selected_id)),
+                             catalog_preferences_path());
+    g_catalog_saved_selection = selected_id;
     SendMessageW(g_catalog_filter, CB_SETCURSEL, status >= 0 && status <= 3 ? status : 0, 0);
     SendMessageW(g_catalog_package_filter, CB_SETCURSEL,
                  package >= 0 && package <= 2 ? package : 0, 0);
@@ -445,6 +458,9 @@ void save_catalog_preferences() {
     write_number(L"StatusFilter", g_catalog_filter);
     write_number(L"PackageFilter", g_catalog_package_filter);
     write_number(L"SortMode", g_catalog_sort);
+    WritePrivateProfileStringW(L"Catalog", L"SelectedModId",
+                               g_catalog_saved_selection.c_str(),
+                               catalog_preferences_path());
 }
 
 LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
