@@ -384,8 +384,9 @@ Windows and Ubuntu build/test CI passed (run `52080784285`); README and roadmap 
 **Status:** implementation has been pushed. Preferences are stored in
 `catalog/preferences.ini` and restored when the catalog window is created.
 Search and dropdown changes are saved automatically; Clear filters writes the
-reset search and filter values while preserving the sort mode. CI verification
-is pending.
+reset search and filter values while preserving the sort mode. Windows and
+Ubuntu build/test CI passed (run `52081076123`); README and roadmap updates
+passed CI (runs `52081089681` and `52081093680`).
 
 
 ## Stage 13.44 — Remember catalog selection between launches <completed>
@@ -404,3 +405,12 @@ declaration was fixed after the first Windows CI run.
 
 **CI:** Build and Test run `52081894872` — Windows and Ubuntu builds and tests
 passed.
+
+
+## Stage 13.45 — Remember catalog window placement <planned>
+
+- Save the catalog window position and size when the user moves or resizes it.
+- Restore the saved placement when the catalog window is created.
+- Validate the saved rectangle against the current desktop work area and fall back to a safe default if it is off-screen or invalid.
+- Keep the existing hide/reopen behavior and catalog preference persistence intact.
+- Verify the Windows GUI build and existing test suite.
