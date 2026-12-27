@@ -77,7 +77,6 @@ malformed-PE regression test (run `51087839805`).
 implemented. Windows and Ubuntu CI passed for both (run
 `51088293381`).
 
-
 ## Stage 13.21 — Native API structure validation tests <completed>
 
 - Build a test DLL that exports the expected entry point but returns an
@@ -87,7 +86,6 @@ implemented. Windows and Ubuntu CI passed for both (run
 
 **Status:** implemented with a dedicated invalid-API DLL fixture. The
 latest Windows and Ubuntu CI run passed (run `51088928062`).
-
 
 ## Stage 13.22 — Missing native entry-point regression test <completed>
 
@@ -100,7 +98,6 @@ latest Windows and Ubuntu CI run passed (run `51088928062`).
 **Status:** added a dedicated fixture DLL and wired it into
 `NativeLoaderTests`. Windows and Ubuntu CI passed (run `51336354434`).
 
-
 ## Stage 13.23 — Native code execution confirmation <completed>
 
 - Warn users before manually enabling a native DLL module.
@@ -111,7 +108,6 @@ latest Windows and Ubuntu CI run passed (run `51088928062`).
 
 **Status:** added a Windows confirmation dialog with a safe default of No.
 Windows and Ubuntu CI passed (run `51539406514`).
-
 
 ## Stage 13.24 — Native loading diagnostics <completed>
 
@@ -124,7 +120,6 @@ Windows and Ubuntu CI passed (run `51539406514`).
 **Status:** implemented path and Windows error-code diagnostics for
 `LoadLibraryExW` and `GetProcAddress`. Windows and Ubuntu CI passed (run `51540104976`).
 
-
 ## Stage 13.25 — Installed module file details <completed>
 
 - Show the installed mod folder in the details panel.
@@ -134,7 +129,6 @@ Windows and Ubuntu CI passed (run `51539406514`).
 
 **Status:** the Windows mod details panel now displays the mod folder,
 expected DLL path, DLL presence, and runtime state. Windows and Ubuntu CI passed (run `51801870487`).
-
 
 ## Stage 13.26 — Installation failure diagnostics <completed>
 
@@ -147,7 +141,6 @@ expected DLL path, DLL presence, and runtime state. Windows and Ubuntu CI passed
 mod manager; the GUI directs users to Logs for the exact failure reason.
 Windows and Ubuntu CI passed (run `51801941117`).
 
-
 ## Stage 13.27 — Stable installed-mod ordering <completed>
 
 - Sort discovered mods alphabetically by display name, ignoring letter case.
@@ -155,7 +148,6 @@ Windows and Ubuntu CI passed (run `51801941117`).
 - Add regression coverage so filesystem enumeration order cannot change the UI list.
 
 **Status:** implemented with a discovery regression test. Windows and Ubuntu CI passed for the sorting implementation and regression coverage (runs `51802384277` and `51802414569`). The roadmap and README updates also passed CI (runs `51802428497` and `51802434382`).
-
 
 ## Stage 13.28 — Preserve selection during mod-list refresh <completed>
 
@@ -174,7 +166,6 @@ Windows and Ubuntu CI passed (run `51801941117`).
 - Keep the selected entry details and installed/update status synchronized.
 - Verify the Windows GUI build and test suite.
 
-
 **Status:** implemented. Catalog search now matches name, ID, author, and
 description without case sensitivity; selection is retained when possible,
 and installed-mod discovery is cached once per refresh. The corrected Windows
@@ -191,7 +182,6 @@ updates passed CI (runs `51803132145` and `51803140059`).
 - Keep install/update status and details synchronized with the filtered selection.
 - Verify the Windows GUI build and existing test suite.
 
-
 **Status:** implemented with four filters (all, new, installed, updates).
 Filters combine with text search and preserve selection when possible.
 Windows and Ubuntu CI passed (run `51918775118`); README and roadmap CI
@@ -206,7 +196,6 @@ passed (runs `51918787069` and `51918790274`).
 - Keep sorting compatible with text search and status filters.
 - Preserve the selected catalog entry when it remains visible.
 - Verify the Windows GUI build and existing test suite.
-
 
 **Status:** implemented. Name and status sorting work with catalog search
 and filters. Selection is retained when the entry remains visible.
@@ -228,7 +217,6 @@ name, and status sorting. Windows and Ubuntu build/test CI passed (run
 `51937545099` and `51937559217`).
 
 **Acceptance criteria:** met.
-
 
 ## Stage 13.33 — Catalog result count <completed>
 
@@ -266,7 +254,6 @@ unmatched search/filter results. Windows and Ubuntu build/test CI passed
 - Keep the digest synchronized when selection or filtering changes.
 - Verify the Windows GUI build and existing test suite.
 
-
 **Status:** implemented. Catalog details show the provided SHA-256 digest or
 "Not provided", and the value stays synchronized with the selected entry.
 Windows and Ubuntu build/test CI passed (run `52075606965`); README and
@@ -282,7 +269,6 @@ roadmap updates passed CI (runs `52075617830` and `52075622264`).
 - Keep author sorting compatible with search, status filters, and selection preservation.
 - Verify the Windows GUI build and existing test suite.
 
-
 **Status:** implemented. The catalog supports case-insensitive author sorting with mod name and ID tie-breakers. Windows and Ubuntu build/test CI passed (run `52077864795`); README and roadmap updates passed CI (runs `52077870677` and `52077874569`).
 
 **Acceptance criteria:** met.
@@ -294,7 +280,6 @@ roadmap updates passed CI (runs `52075617830` and `52075622264`).
 - Use mod name and then mod ID as deterministic tie-breakers.
 - Keep reverse author sorting compatible with search, status filters, and selection preservation.
 - Verify the Windows GUI build and existing test suite.
-
 
 **Status:** implemented. The catalog supports case-insensitive author sorting in descending order, with name and ID tie-breakers. Windows and Ubuntu build/test CI passed (run `52078148381`); README and roadmap updates passed CI (runs `52078151462` and `52078155607`).
 
@@ -336,10 +321,29 @@ CI passed (run `52079213739`); README and roadmap updates passed CI (runs
 
 **Acceptance criteria:** met.
 
-## Stage 13.40 — Clear catalog filters <in progress>
+## Stage 13.40 — Clear catalog filters <completed>
 
 - Add a clear-filters control for the catalog search and both filter dropdowns.
 - Restore the default status and package choices without changing the sort order.
 - Refresh the visible catalog and result count immediately.
 - Keep selection stable when the previously selected entry remains visible.
 - Verify the Windows GUI build and existing test suite.
+
+**Status:** implemented. The catalog now includes a `Clear filters` button
+that empties the search field and resets both status and package-verification
+filters while preserving the current sort order. The catalog refreshes
+immediately. Windows and Ubuntu build/test CI passed (run `52079572213`);
+README and roadmap updates passed CI (runs `52079579711` and
+`52079546345`).
+
+**Acceptance criteria:** met.
+
+## Stage 13.41 — Catalog filter feedback <planned>
+
+- Make the active status and package-verification filters easy to identify.
+- Keep the active-filter feedback synchronized with search and filter changes.
+- Ensure the feedback does not overlap the catalog controls at the supported window size.
+- Preserve current sorting, selection, and clear-filter behavior.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** planned. No implementation is claimed for this stage.
