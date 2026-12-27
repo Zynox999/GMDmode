@@ -388,7 +388,7 @@ reset search and filter values while preserving the sort mode. CI verification
 is pending.
 
 
-## Stage 13.44 — Remember catalog selection between launches <in progress>
+## Stage 13.44 — Remember catalog selection between launches <completed>
 
 - Save the ID of the selected catalog entry.
 - Restore that entry after catalog preferences are loaded.
@@ -396,7 +396,11 @@ is pending.
 - If the saved entry is not currently visible, select the first matching result without discarding the saved ID.
 - Verify the Windows GUI build and existing test suite.
 
-**Status:** implementation has been pushed. The selected mod ID is saved in
+**Status:** completed. The selected mod ID is saved in
 `catalog/preferences.ini` when the user selects an entry and is restored on
 the next catalog creation. If filters hide the saved entry, the first visible
-result is selected while the saved ID is retained. CI verification is pending.
+result is selected while the saved ID is retained. A missing forward
+declaration was fixed after the first Windows CI run.
+
+**CI:** Build and Test run `52081894872` — Windows and Ubuntu builds and tests
+passed.
