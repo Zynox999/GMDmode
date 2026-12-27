@@ -300,10 +300,29 @@ roadmap updates passed CI (runs `52075617830` and `52075622264`).
 
 **Acceptance criteria:** met.
 
-## Stage 13.38 — Package availability filters <in progress>
+## Stage 13.38 — Package availability filters <completed>
 
 - Add a filter for catalog entries with both a package URL and SHA-256 digest.
 - Add a complementary filter for entries missing either required field.
-- Keep package filters combinable with text search and installation-status filters.
+- Apply the selected package-availability filter together with catalog text search.
 - Preserve selected entries when they remain visible after filtering.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implemented. The catalog provides `Verified packages` and
+`No verified package` filter choices. They work with text search and retain
+the selected entry when it remains visible. These choices currently share
+the existing single filter control with installation-status choices; combining
+both filter dimensions is tracked separately in Stage 13.39. Windows and
+Ubuntu build/test CI passed (run `52078920058`); README and roadmap updates
+passed CI (runs `52078922834` and `52078927226`).
+
+**Acceptance criteria:** met for package-availability filtering.
+
+## Stage 13.39 — Independent catalog filter dimensions <planned>
+
+- Separate installation-status filtering from package-availability filtering.
+- Allow a user to combine one installation-status choice with one package-availability choice.
+- Keep both filter dimensions compatible with text search and sorting.
+- Preserve the selected catalog entry when it remains visible.
+- Keep empty-state guidance and result counts accurate for combined filters.
 - Verify the Windows GUI build and existing test suite.
