@@ -10,7 +10,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Mod metadata validation, installation from folders, and safe removal
 - Installed mods are listed in a stable alphabetical order
 - Catalog search is case-insensitive and preserves the selected entry while filtering
-- Independent catalog filters for installation status and package verification availability, with visible active-filter/search feedback, session-persistent selections, and a one-click clear-filters control
+- Independent catalog filters for installation status and package verification availability, with visible active-filter/search feedback, saved catalog preferences that persist between application launches, and a one-click clear-filters control
 - Catalog sorting by name (A–Z or Z–A), author (A–Z), or installation/update status
 - Catalog result count showing visible entries against the full catalog size
 - Catalog details display the expected package SHA-256 digest when provided
@@ -108,4 +108,4 @@ The catalog's **Clear filters** control clears the search and restores both filt
 The catalog displays an **Active** summary beneath the controls, showing the current search text and any non-default status or package-verification filters. Long search text is shortened in the summary; the search field itself remains unchanged.
 
 
-Closing the catalog window hides it rather than destroying it, so the current search, status filter, package filter, and sort choice remain selected when the catalog is reopened during the same application session. Use **Clear filters** to reset the search and filters; sorting is left unchanged.
+The catalog saves its search text, installation-status filter, package-verification filter, and sort mode in `catalog/preferences.ini`. These preferences are restored on the next launch and updated as controls change. Closing the catalog also hides it rather than destroying it, preserving the live window state during the current session. Use **Clear filters** to reset the search and both filters; the sort choice is intentionally preserved.
