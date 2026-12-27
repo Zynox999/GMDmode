@@ -97,3 +97,6 @@ See [Development Roadmap](docs/ROADMAP.md) for the development plan.
 
 
 Catalog sorting also supports author names in ascending (A-Z) and descending (Z-A) order. Author comparisons ignore letter case; ties are resolved by mod name and then mod ID. Sorting remains compatible with catalog search, status filters, and selection preservation.
+
+
+The catalog can be filtered by package availability: show entries with both a package URL and SHA-256 digest, or entries missing at least one of those fields. This combines with text search and installation-status filters.
