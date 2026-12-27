@@ -393,6 +393,8 @@ void refresh_catalog_list() {
     SetWindowTextW(g_catalog_details, details.c_str());
 }
 
+void save_catalog_preferences();
+
 void select_catalog_entry() {
     const LRESULT selected = SendMessageW(g_catalog_list, LB_GETCURSEL, 0, 0);
     if (selected == LB_ERR ||
