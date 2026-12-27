@@ -404,6 +404,50 @@ void select_catalog_entry() {
     SetWindowTextW(g_catalog_details, details.c_str());
 }
 
+const wchar_t* catalog_preferences_path() {
+    return L"catalog/preferences.ini";
+}
+
+void load_catalog_preferences() {
+    std::error_code error;
+    std::filesystem::create_directories("catalog", error);
+    wchar_t search[1024]{};
+    GetPrivateProfileStringW(L"Catalog", L"Search", L"", search,
+                             static_cast<DWORD>(std::size(search)),
+                             catalog_preferences_path());
+    SetWindowTextW(g_catalog_search, search);
+
+    const int status = GetPrivateProfileIntW(L"Catalog", L"StatusFilter", 0,
+                                             catalog_preferences_path());
+    const int package = GetPrivateProfileIntW(L"Catalog", L"PackageFilter", 0,
+                                              catalog_preferences_path());
+    const int sort = GetPrivateProfileIntW(L"Catalog", L"SortMode", 0,
+                                           catalog_preferences_path());
+    SendMessageW(g_catalog_filter, CB_SETCURSEL, status >= 0 && status <= 3 ? status : 0, 0);
+    SendMessageW(g_catalog_package_filter, CB_SETCURSEL,
+                 package >= 0 && package <= 2 ? package : 0, 0);
+    SendMessageW(g_catalog_sort, CB_SETCURSEL, sort >= 0 && sort <= 4 ? sort : 0, 0);
+}
+
+void save_catalog_preferences() {
+    if (!g_catalog_search || !g_catalog_filter ||
+        !g_catalog_package_filter || !g_catalog_sort) return;
+    std::error_code error;
+    std::filesystem::create_directories("catalog", error);
+    const std::wstring search = get_text(g_catalog_search);
+    WritePrivateProfileStringW(L"Catalog", L"Search", search.c_str(),
+                               catalog_preferences_path());
+    const auto write_number = [](const wchar_t* key, HWND control) {
+        const LRESULT value = SendMessageW(control, CB_GETCURSEL, 0, 0);
+        const std::wstring text = std::to_wstring(value == CB_ERR ? 0 : value);
+        WritePrivateProfileStringW(L"Catalog", key, text.c_str(),
+                                   catalog_preferences_path());
+    };
+    write_number(L"StatusFilter", g_catalog_filter);
+    write_number(L"PackageFilter", g_catalog_package_filter);
+    write_number(L"SortMode", g_catalog_sort);
+}
+
 LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                                      WPARAM wparam, LPARAM lparam) {
     switch (message) {
@@ -445,6 +489,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Author (A-Z)"));
         SendMessageW(g_catalog_sort, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Author (Z-A)"));
         SendMessageW(g_catalog_sort, CB_SETCURSEL, 0, 0);
+        load_catalog_preferences();
         g_catalog_count = make(L"STATIC", L"Showing 0 of 0 mods", 0,
                                570, 438, 194, 24, 0);
         make(L"BUTTON", L"Update online", BS_PUSHBUTTON,
@@ -484,6 +529,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             SetWindowTextW(g_catalog_search, L"");
             SendMessageW(g_catalog_filter, CB_SETCURSEL, 0, 0);
             SendMessageW(g_catalog_package_filter, CB_SETCURSEL, 0, 0);
+            save_catalog_preferences();
             refresh_catalog_list();
             return 0;
         }
@@ -496,6 +542,12 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
              LOWORD(wparam) == ID_CATALOG_SORT) && HIWORD(wparam) == CBN_SELCHANGE) {
             refresh_catalog_list();
             return 0;
+        }
+        if ((LOWORD(wparam) == ID_CATALOG_SEARCH && HIWORD(wparam) == EN_CHANGE) ||
+            ((LOWORD(wparam) == ID_CATALOG_FILTER ||
+              LOWORD(wparam) == ID_CATALOG_PACKAGE_FILTER ||
+              LOWORD(wparam) == ID_CATALOG_SORT) && HIWORD(wparam) == CBN_SELCHANGE)) {
+            save_catalog_preferences();
         }
         if (LOWORD(wparam) == ID_CATALOG_LIST && HIWORD(wparam) == LBN_SELCHANGE) {
             select_catalog_entry();
@@ -685,6 +737,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         return reinterpret_cast<LRESULT>(g_background);
     }
     case WM_CLOSE:
+        save_catalog_preferences();
         if (g_catalog_install_running) {
             MessageBoxW(window, L"Please wait for the current installation to finish.",
                         L"GMDmode", MB_OK | MB_ICONINFORMATION);
