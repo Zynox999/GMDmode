@@ -47,6 +47,7 @@ constexpr int ID_CATALOG_CANCEL = 1019;
 constexpr int ID_CATALOG_FILTER = 1020;
 constexpr int ID_CATALOG_SORT = 1021;
 constexpr int ID_CATALOG_PACKAGE_FILTER = 1022;
+constexpr int ID_CATALOG_CLEAR_FILTERS = 1023;
 constexpr UINT WM_CATALOG_INSTALL_DONE = WM_APP + 1;
 constexpr UINT WM_CATALOG_INSTALL_PROGRESS = WM_APP + 2;
 
@@ -433,7 +434,9 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         g_catalog_details = make(L"EDIT", L"",
             WS_BORDER | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
             424, 122, 340, 296, ID_CATALOG_DETAILS);
-        make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 520, 24, 0);
+        make(L"STATIC", L"Packages require a verified URL and SHA-256 before installation.", 0, 16, 438, 390, 24, 0);
+        make(L"BUTTON", L"Clear filters", BS_PUSHBUTTON,
+             420, 432, 130, 30, ID_CATALOG_CLEAR_FILTERS);
         g_catalog_status = make(L"STATIC", L"Ready", 0, 16, 466, 720, 24, 1017);
         g_catalog_progress = make(PROGRESS_CLASSW, L"", PBS_SMOOTH | PBS_MARQUEE,
                                   16, 492, 748, 16, 1018);
@@ -450,6 +453,13 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             g_catalog_install_cancel.store(true, std::memory_order_relaxed);
             if (g_catalog_status) SetWindowTextW(g_catalog_status, L"Cancelling download...");
             if (g_catalog_cancel) EnableWindow(g_catalog_cancel, FALSE);
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_CATALOG_CLEAR_FILTERS && HIWORD(wparam) == BN_CLICKED) {
+            SetWindowTextW(g_catalog_search, L"");
+            SendMessageW(g_catalog_filter, CB_SETCURSEL, 0, 0);
+            SendMessageW(g_catalog_package_filter, CB_SETCURSEL, 0, 0);
+            refresh_catalog_list();
             return 0;
         }
         if (LOWORD(wparam) == ID_CATALOG_SEARCH && HIWORD(wparam) == EN_CHANGE) {
@@ -522,6 +532,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
             EnableWindow(g_catalog_filter, FALSE);
             EnableWindow(g_catalog_package_filter, FALSE);
             EnableWindow(g_catalog_sort, FALSE);
+            EnableWindow(GetDlgItem(window, ID_CATALOG_CLEAR_FILTERS), FALSE);
             EnableWindow(g_catalog_list, FALSE);
             EnableWindow(g_catalog_details, FALSE);
             EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), FALSE);
@@ -557,6 +568,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
                 EnableWindow(g_catalog_filter, TRUE);
                 EnableWindow(g_catalog_package_filter, TRUE);
                 EnableWindow(g_catalog_sort, TRUE);
+                EnableWindow(GetDlgItem(window, ID_CATALOG_CLEAR_FILTERS), TRUE);
                 EnableWindow(g_catalog_list, TRUE);
                 EnableWindow(g_catalog_details, TRUE);
                 EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), TRUE);
@@ -610,6 +622,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         EnableWindow(g_catalog_filter, TRUE);
         EnableWindow(g_catalog_package_filter, TRUE);
         EnableWindow(g_catalog_sort, TRUE);
+        EnableWindow(GetDlgItem(window, ID_CATALOG_CLEAR_FILTERS), TRUE);
         EnableWindow(g_catalog_list, TRUE);
         EnableWindow(g_catalog_details, TRUE);
         EnableWindow(GetDlgItem(window, ID_CATALOG_UPDATE), TRUE);
