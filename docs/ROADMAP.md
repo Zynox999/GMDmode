@@ -356,7 +356,7 @@ non-overlapping areas. Windows/Ubuntu build and test CI passed (run
 
 **Acceptance criteria:** met.
 
-## Stage 13.42 — Catalog filter state persistence <in progress>
+## Stage 13.42 — Catalog filter state persistence <completed>
 
 - Preserve the current search and filter selections when the catalog window is hidden and reopened during the same application session.
 - Keep clear-filters behavior as the explicit way to restore default search and filters.
@@ -367,4 +367,22 @@ non-overlapping areas. Windows/Ubuntu build and test CI passed (run
 catalog window now hides it instead of destroying it, retaining the search,
 status filter, package filter, and sort selection for the current application
 session. The existing clear-filters button remains the explicit reset.
-CI verification is pending.
+Windows and Ubuntu build/test CI passed (run `52080784285`); README and roadmap updates passed CI (runs `52080793407` and `52080803308`).
+
+**Acceptance criteria:** met.
+
+
+## Stage 13.43 — Persist catalog preferences between launches <in progress>
+
+- Save the catalog search text when it changes.
+- Save installation-status and package-verification filter selections.
+- Save the selected catalog sort mode.
+- Restore saved preferences when the catalog window is first created.
+- Validate stored dropdown values and retain safe defaults for missing or invalid settings.
+- Verify the Windows GUI build and existing test suite.
+
+**Status:** implementation has been pushed. Preferences are stored in
+`catalog/preferences.ini` and restored when the catalog window is created.
+Search and dropdown changes are saved automatically; Clear filters writes the
+reset search and filter values while preserving the sort mode. CI verification
+is pending.
