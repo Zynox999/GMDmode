@@ -527,3 +527,15 @@ size to `catalog/preferences.ini` and restores them at startup when the
 saved rectangle is fully visible on an available monitor. Invalid placements
 are ignored; minimized and maximized states are not persisted.
 
+## Stage 13.53 — Remember the selected installed mod <completed>
+
+- Save the selected installed-mod ID in the existing preferences file.
+- Restore the selection on startup when the saved mod is still installed and visible.
+- Keep the remembered ID when filtering temporarily hides the mod or it is unavailable.
+- Preserve normal selection behavior when the user chooses another entry.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implemented. The main window now remembers the selected installed
+mod ID in `catalog/preferences.ini`. It restores the entry when available;
+otherwise it selects the first visible mod without discarding the saved ID.
+
