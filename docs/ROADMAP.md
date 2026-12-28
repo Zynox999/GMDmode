@@ -496,3 +496,16 @@ list. The existing `Ctrl+F` and `F5` shortcuts remain unchanged.
 
 **CI:** Build and Test runs `52252900517` (code), `52252909061` (README),
 and `52252921654` (roadmap) — Windows and Ubuntu builds and tests passed.
+
+
+## Stage 13.51 — Responsive main window layout <in progress>
+
+- Resize the installed-mod list and details pane with the main window.
+- Let the main search field use the available window width.
+- Keep primary actions positioned near the bottom as the window changes size.
+- Enforce a minimum window size to keep controls usable.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implementation and README documentation have been pushed. CI
+verification is pending.
+
