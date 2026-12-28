@@ -1047,6 +1047,64 @@ LRESULT CALLBACK logs_window_proc(HWND window, UINT message, WPARAM wparam, LPAR
 }
 
 
+
+bool g_main_restoring_placement = false;
+
+void save_main_window_placement(HWND window) {
+    if (!window || !IsWindow(window) || g_main_restoring_placement ||
+        IsIconic(window) || IsZoomed(window)) return;
+    RECT rectangle{};
+    if (!GetWindowRect(window, &rectangle)) return;
+    const int width = rectangle.right - rectangle.left;
+    const int height = rectangle.bottom - rectangle.top;
+    if (width < 760 || height < 560 || width > 10000 || height > 10000) return;
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    const HMONITOR handle = MonitorFromRect(&rectangle, MONITOR_DEFAULTTONULL);
+    if (!handle || !GetMonitorInfoW(handle, &monitor)) return;
+    const RECT& work = monitor.rcWork;
+    if (rectangle.left < work.left || rectangle.top < work.top ||
+        rectangle.right > work.right || rectangle.bottom > work.bottom) return;
+
+    std::error_code error;
+    std::filesystem::create_directories("catalog", error);
+    const auto write_number = [](const wchar_t* key, int value) {
+        const std::wstring text = std::to_wstring(value);
+        WritePrivateProfileStringW(L"MainWindow", key, text.c_str(),
+                                   catalog_preferences_path());
+    };
+    write_number(L"Left", rectangle.left);
+    write_number(L"Top", rectangle.top);
+    write_number(L"Width", width);
+    write_number(L"Height", height);
+}
+
+void restore_main_window_placement(HWND window) {
+    constexpr int missing = -99999;
+    const int left = GetPrivateProfileIntW(L"MainWindow", L"Left", missing,
+                                           catalog_preferences_path());
+    const int top = GetPrivateProfileIntW(L"MainWindow", L"Top", missing,
+                                          catalog_preferences_path());
+    const int width = GetPrivateProfileIntW(L"MainWindow", L"Width", missing,
+                                            catalog_preferences_path());
+    const int height = GetPrivateProfileIntW(L"MainWindow", L"Height", missing,
+                                             catalog_preferences_path());
+    if (left == missing || top == missing || width < 760 || height < 560 ||
+        width > 10000 || height > 10000) return;
+    RECT rectangle{left, top, left + width, top + height};
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    const HMONITOR handle = MonitorFromRect(&rectangle, MONITOR_DEFAULTTONULL);
+    if (!handle || !GetMonitorInfoW(handle, &monitor)) return;
+    const RECT& work = monitor.rcWork;
+    if (rectangle.left < work.left || rectangle.top < work.top ||
+        rectangle.right > work.right || rectangle.bottom > work.bottom) return;
+    g_main_restoring_placement = true;
+    SetWindowPos(window, nullptr, left, top, width, height,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
+    g_main_restoring_placement = false;
+}
+
 void layout_main_window(HWND window) {
     RECT client{};
     if (!GetClientRect(window, &client)) return;
@@ -1088,8 +1146,12 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         layout_main_window(window);
         refresh_list();
         return 0;
+    case WM_MOVE:
+        if (IsWindowVisible(window)) save_main_window_placement(window);
+        return 0;
     case WM_SIZE:
         layout_main_window(window);
+        if (IsWindowVisible(window)) save_main_window_placement(window);
         return 0;
     case WM_GETMINMAXINFO: {
         auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
@@ -1243,6 +1305,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         return reinterpret_cast<LRESULT>(g_background);
     }
     case WM_CLOSE:
+        save_main_window_placement(window);
         if (g_catalog_install_running) {
             MessageBoxW(window, L"Please wait for the current installation to finish.",
                         L"GMDmode", MB_OK | MB_ICONINFORMATION);
@@ -1325,6 +1388,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     }
 
     g_main_window = window;
+    restore_main_window_placement(window);
     ShowWindow(window, show_command);
     UpdateWindow(window);
 
