@@ -437,3 +437,14 @@ A minimum tracking size prevents the layout from collapsing.
 
 **CI:** Build and Test runs `52084203241` (code), `52084263995` (README),
 and `52084280145` (roadmap) — Windows and Ubuntu builds and tests passed.
+
+
+## Stage 13.47 — Responsive catalog toolbar <in progress>
+
+- Let the search field use the available width while keeping update and install actions anchored to the right edge.
+- Align the status and active-filter summaries with the content panes.
+- Preserve existing filters, sorting, saved preferences, and window placement.
+- Verify Windows and Ubuntu CI.
+
+**Status:** toolbar and status layout updates, plus README documentation,
+have been pushed. CI verification is pending.
