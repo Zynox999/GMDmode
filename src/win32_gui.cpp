@@ -1048,6 +1048,19 @@ LRESULT CALLBACK logs_window_proc(HWND window, UINT message, WPARAM wparam, LPAR
 
 LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
+    case WM_KEYDOWN:
+        if ((GetKeyState(VK_CONTROL) & 0x8000) && wparam == 'F') {
+            if (g_search && IsWindow(g_search)) {
+                SetFocus(g_search);
+                SendMessageW(g_search, EM_SETSEL, 0, -1);
+            }
+            return 0;
+        }
+        if (wparam == VK_F5) {
+            refresh_list();
+            return 0;
+        }
+        break;
     case WM_CREATE:
         create_controls(window);
         refresh_list();
