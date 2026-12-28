@@ -469,10 +469,15 @@ adjust their horizontal scroll extent, resetting it when the list refreshes.
 and `52238009234` (roadmap) — Windows and Ubuntu builds and tests passed.
 
 
-## Stage 13.49 — Keyboard shortcuts for the main window <in progress>
+## Stage 13.49 — Keyboard shortcuts for the main window <completed>
 
 - Add predictable keyboard shortcuts for focusing search and refreshing the installed-mod list.
 - Keep shortcuts inactive while a text-entry control is receiving normal typing input, except for explicit Ctrl combinations.
 - Document the shortcuts and verify Windows and Ubuntu CI.
 
-**Status:** planning and implementation in progress.
+**Status:** implemented. `Ctrl+F` focuses the main search field and selects
+its current text; `F5` refreshes the installed-mod list. Shortcuts are handled
+in the main message loop and apply while focus is within the main window.
+
+**CI:** Build and Test runs `52239543698` (code), `52239553757` (README),
+and `52239516416` (roadmap) — Windows and Ubuntu builds and tests passed.
