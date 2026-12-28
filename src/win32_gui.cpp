@@ -86,6 +86,7 @@ std::vector<geode::CatalogEntry> g_visible_catalog_entries;
 std::wstring g_catalog_saved_selection;
 geode::NativeModLoader g_loader;
 std::vector<geode::ModInfo> g_visible_mods;
+std::wstring g_main_saved_selection;
 bool g_initial_load_attempted = false;
 
 std::wstring widen(const std::string& value) {
@@ -158,6 +159,22 @@ void extend_list_horizontal_scroll(HWND list, const std::wstring& label) {
     }
 }
 
+void load_main_selection() {
+    wchar_t selected[512]{};
+    GetPrivateProfileStringW(L"MainWindow", L"SelectedModId", L"",
+                             selected, static_cast<DWORD>(std::size(selected)),
+                             catalog_preferences_path());
+    g_main_saved_selection = selected;
+}
+
+void save_main_selection(const std::wstring& id) {
+    g_main_saved_selection = id;
+    std::error_code error;
+    std::filesystem::create_directories("catalog", error);
+    WritePrivateProfileStringW(L"MainWindow", L"SelectedModId", id.c_str(),
+                               catalog_preferences_path());
+}
+
 void refresh_list() {
     const std::wstring query = get_text(g_search);
     std::string previously_selected_id;
@@ -166,6 +183,10 @@ void refresh_list() {
         static_cast<std::size_t>(old_selection) < g_visible_mods.size()) {
         previously_selected_id = g_visible_mods[static_cast<std::size_t>(old_selection)].id;
     }
+
+    if (previously_selected_id.empty() && !g_main_saved_selection.empty())
+        previously_selected_id.assign(g_main_saved_selection.begin(),
+                                       g_main_saved_selection.end());
 
     SendMessageW(g_list, LB_RESETCONTENT, 0, 0);
     SendMessageW(g_list, LB_SETHORIZONTALEXTENT, 0, 0);
@@ -204,7 +225,9 @@ void refresh_list() {
     } else {
         if (selection_to_restore == LB_ERR) selection_to_restore = 0;
         SendMessageW(g_list, LB_SETCURSEL, static_cast<WPARAM>(selection_to_restore), 0);
-        set_details(&g_visible_mods[static_cast<std::size_t>(selection_to_restore)]);
+        const auto& selected_mod = g_visible_mods[static_cast<std::size_t>(selection_to_restore)];
+        set_details(&selected_mod);
+        if (g_main_saved_selection.empty()) save_main_selection(widen(selected_mod.id));
     }
 }
 
@@ -214,7 +237,9 @@ void select_current() {
         set_details(nullptr);
         return;
     }
-    set_details(&g_visible_mods[static_cast<std::size_t>(selected)]);
+    const auto& mod = g_visible_mods[static_cast<std::size_t>(selected)];
+    save_main_selection(widen(mod.id));
+    set_details(&mod);
 }
 
 
@@ -1143,6 +1168,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
     switch (message) {
     case WM_CREATE:
         create_controls(window);
+        load_main_selection();
         layout_main_window(window);
         refresh_list();
         return 0;
