@@ -16,6 +16,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Catalog list and details panes resize with the window, with a minimum window size to keep controls usable
 - Catalog search and action buttons adapt to window width, while status and active-filter summaries stay aligned with the content panes
 - Installed-mod and catalog lists provide horizontal scrolling when names, IDs, or version labels exceed the visible width
+- Main-window keyboard shortcuts: Ctrl+F focuses and selects the search text; F5 refreshes the installed-mod list
 - Catalog details display the expected package SHA-256 digest when provided
 - Context-aware catalog empty-state guidance for empty catalogs and unmatched search/filter combinations
 - Online catalog metadata refresh over HTTPS
