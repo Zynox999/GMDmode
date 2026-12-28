@@ -539,12 +539,28 @@ void layout_catalog_window(HWND window) {
     const int left_width = available_width / 2;
     const int right_x = margin + left_width + gap;
     const int right_width = (std::max)(240, width - right_x - margin);
+    const int search_width = (std::max)(200, width - margin * 2 - 150 - 15 - 165);
+    if (g_catalog_search)
+        SetWindowPos(g_catalog_search, nullptr, margin, 44, search_width, 30,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+    HWND update_button = GetDlgItem(window, ID_CATALOG_UPDATE);
+    HWND install_button = GetDlgItem(window, ID_CATALOG_INSTALL);
+    if (update_button)
+        SetWindowPos(update_button, nullptr, width - margin - 165 - 15 - 150,
+                     44, 150, 30, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (install_button)
+        SetWindowPos(install_button, nullptr, width - margin - 165, 44,
+                     165, 30, SWP_NOZORDER | SWP_NOACTIVATE);
     SetWindowPos(g_catalog_list, nullptr, margin, content_top, left_width,
                  content_height, SWP_NOZORDER | SWP_NOACTIVATE);
     SetWindowPos(g_catalog_details, nullptr, right_x, content_top, right_width,
                  content_height, SWP_NOZORDER | SWP_NOACTIVATE);
     if (g_catalog_count)
         SetWindowPos(g_catalog_count, nullptr, width - 210, height - 122, 194, 24,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+    if (g_catalog_status)
+        SetWindowPos(g_catalog_status, nullptr, margin, height - 94,
+                     (std::max)(250, right_x - margin - gap), 24,
                      SWP_NOZORDER | SWP_NOACTIVATE);
     if (g_catalog_active_filters)
         SetWindowPos(g_catalog_active_filters, nullptr, right_x, height - 94,
