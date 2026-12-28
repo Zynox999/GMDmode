@@ -453,3 +453,14 @@ panes.
 
 **CI:** Build and Test runs `52237339645` (code), `52237355312` (README),
 and `52237364834` (roadmap) — Windows and Ubuntu builds and tests passed.
+
+
+## Stage 13.48 — Horizontal scrolling for long mod entries <in progress>
+
+- Add horizontal scrollbars to the installed-mod and catalog lists.
+- Measure each visible label using the list's active font and update the scroll extent as entries are populated.
+- Reset the extent on refresh so filtered results do not retain stale widths.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implementation and README documentation have been pushed. CI
+verification is pending.
