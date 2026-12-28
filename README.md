@@ -14,6 +14,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Catalog sorting by name (A–Z or Z–A), author (A–Z), or installation/update status
 - Catalog result count showing visible entries against the full catalog size
 - Catalog list and details panes resize with the window, with a minimum window size to keep controls usable
+- Catalog search and action buttons adapt to window width, while status and active-filter summaries stay aligned with the content panes
 - Catalog details display the expected package SHA-256 digest when provided
 - Context-aware catalog empty-state guidance for empty catalogs and unmatched search/filter combinations
 - Online catalog metadata refresh over HTTPS
@@ -118,3 +119,6 @@ The catalog window also saves its last valid position and size in `catalog/prefe
 
 
 When the catalog window is resized, the mod list and details pane expand with the available content area. The lower count, active-filter, progress, and cancel controls reposition with the window. A minimum tracking size prevents the layout from collapsing below a usable size.
+
+
+The catalog toolbar keeps its search field flexible while anchoring the update and install actions to the right edge. Status and active-filter summaries stay aligned with the corresponding content panes when the window is resized.
