@@ -117,7 +117,7 @@ The catalog saves its search text, installation-status filter, package-verificat
 
 The catalog also remembers the selected mod ID in `catalog/preferences.ini`. When the catalog is reopened or the application starts again, that entry is reselected if it still exists and matches the active search and filters. If it is not visible, the first matching entry is selected without discarding the remembered ID.
 
-The catalog window also saves its last valid position and size in `catalog/preferences.ini`. On startup it restores that placement only when the full window rectangle fits within a currently available monitor work area; invalid or off-screen settings leave Windows' default placement unchanged.
+The main window also saves its last valid position and size in `catalog/preferences.ini`. On startup it restores the saved placement only when the complete window rectangle fits within an available monitor work area. Invalid or off-screen settings are ignored, and minimized or maximized states are not saved.\n\nThe catalog window also saves its last valid position and size in `catalog/preferences.ini`. On startup it restores that placement only when the full window rectangle fits within a currently available monitor work area; invalid or off-screen settings leave Windows' default placement unchanged.
 
 
 When the catalog window is resized, the mod list and details pane expand with the available content area. The lower count, active-filter, progress, and cancel controls reposition with the window. A minimum tracking size prevents the layout from collapsing below a usable size.
