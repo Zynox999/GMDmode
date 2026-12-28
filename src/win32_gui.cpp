@@ -159,6 +159,8 @@ void extend_list_horizontal_scroll(HWND list, const std::wstring& label) {
     }
 }
 
+const wchar_t* catalog_preferences_path();
+
 void load_main_selection() {
     wchar_t selected[512]{};
     GetPrivateProfileStringW(L"MainWindow", L"SelectedModId", L"",
