@@ -514,3 +514,16 @@ the controls usable.
 **CI:** Build and Test runs `52256634118` (code), `52256645877` (README),
 and `52256652682` (roadmap) — Windows and Ubuntu builds and tests passed.
 
+## Stage 13.52 — Remember main window placement <completed>
+
+- Save the main window's last valid position and size in the existing preferences file.
+- Restore the saved placement on startup only when it fits within an available monitor work area.
+- Ignore minimized/maximized states and invalid or off-screen saved rectangles.
+- Preserve the existing minimum window size and responsive layout.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implemented. The main window now saves its normal position and
+size to `catalog/preferences.ini` and restores them at startup when the
+saved rectangle is fully visible on an available monitor. Invalid placements
+are ignored; minimized and maximized states are not persisted.
+
