@@ -481,3 +481,13 @@ in the main message loop and apply while focus is within the main window.
 
 **CI:** Build and Test runs `52239543698` (code), `52239553757` (README),
 and `52239516416` (roadmap) — Windows and Ubuntu builds and tests passed.
+
+
+## Stage 13.50 — Clear main search with Escape <in progress>
+
+- Add an Escape shortcut that clears the main-window search field.
+- Refresh the installed-mod list immediately after clearing the search.
+- Keep the existing Ctrl+F and F5 shortcuts unchanged.
+- Document the shortcut and verify Windows and Ubuntu CI.
+
+**Status:** implementation and documentation pushed; CI verification pending.
