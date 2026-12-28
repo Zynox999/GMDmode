@@ -1295,6 +1295,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
                 }
                 continue;
             }
+            if (message.wParam == VK_ESCAPE && g_search && IsWindow(g_search)) {
+                if (!get_text(g_search).empty()) {
+                    SetWindowTextW(g_search, L"");
+                    refresh_list();
+                }
+                continue;
+            }
             if (message.wParam == VK_F5) {
                 refresh_list();
                 continue;
