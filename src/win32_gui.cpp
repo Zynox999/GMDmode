@@ -1046,12 +1046,57 @@ LRESULT CALLBACK logs_window_proc(HWND window, UINT message, WPARAM wparam, LPAR
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
+
+void layout_main_window(HWND window) {
+    RECT client{};
+    if (!GetClientRect(window, &client)) return;
+    const int width = client.right - client.left;
+    const int height = client.bottom - client.top;
+    constexpr int margin = 24;
+    constexpr int gap = 26;
+    constexpr int details_width = 350;
+    const int content_width = std::max(300, width - margin * 2 - gap);
+    const int list_width = std::max(300, content_width - details_width);
+    const int details_x = margin + list_width + gap;
+    const int content_bottom = std::max(330, height - 138);
+    const int content_height = std::max(150, content_bottom - 164);
+
+    if (g_search) MoveWindow(g_search, margin, 88, width - margin * 2, 32, TRUE);
+    if (g_list) MoveWindow(g_list, margin, 164, list_width, content_height, TRUE);
+    if (g_details) MoveWindow(g_details, details_x, 164,
+                              std::max(260, width - details_x - margin),
+                              std::max(150, content_height - 80), TRUE);
+    if (g_toggle) MoveWindow(g_toggle, details_x, 164 + content_height - 58,
+                             165, 38, TRUE);
+    if (HWND control = GetDlgItem(window, ID_REFRESH))
+        MoveWindow(control, margin, height - 120, 110, 34, TRUE);
+    if (HWND control = GetDlgItem(window, ID_LOGS))
+        MoveWindow(control, margin + 126, height - 120, 110, 34, TRUE);
+    if (HWND control = GetDlgItem(window, ID_CATALOG))
+        MoveWindow(control, margin + 251, height - 120, 110, 34, TRUE);
+    if (HWND control = GetDlgItem(window, ID_INSTALL))
+        MoveWindow(control, details_x, height - 145, 165, 34, TRUE);
+    if (HWND control = GetDlgItem(window, ID_REMOVE))
+        MoveWindow(control, details_x + 180, height - 145, 165, 34, TRUE);
+}
+
+
 LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
     case WM_CREATE:
         create_controls(window);
+        layout_main_window(window);
         refresh_list();
         return 0;
+    case WM_SIZE:
+        layout_main_window(window);
+        return 0;
+    case WM_GETMINMAXINFO: {
+        auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+        limits->ptMinTrackSize.x = 760;
+        limits->ptMinTrackSize.y = 560;
+        return 0;
+    }
     case WM_COMMAND:
         if (LOWORD(wparam) == ID_SEARCH && HIWORD(wparam) == EN_CHANGE) {
             refresh_list();
