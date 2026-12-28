@@ -455,12 +455,24 @@ panes.
 and `52237364834` (roadmap) — Windows and Ubuntu builds and tests passed.
 
 
-## Stage 13.48 — Horizontal scrolling for long mod entries <in progress>
+## Stage 13.48 — Horizontal scrolling for long mod entries <completed>
 
 - Add horizontal scrollbars to the installed-mod and catalog lists.
 - Measure each visible label using the list's active font and update the scroll extent as entries are populated.
 - Reset the extent on refresh so filtered results do not retain stale widths.
 - Verify Windows and Ubuntu CI.
 
-**Status:** implementation and README documentation have been pushed. CI
-verification is pending.
+**Status:** implemented. Both lists now measure each displayed label and
+adjust their horizontal scroll extent, resetting it when the list refreshes.
+
+**CI:** Build and Test runs `52237992426` (code), `52238000759` (README),
+and `52238009234` (roadmap) — Windows and Ubuntu builds and tests passed.
+
+
+## Stage 13.49 — Keyboard shortcuts for the main window <in progress>
+
+- Add predictable keyboard shortcuts for focusing search and refreshing the installed-mod list.
+- Keep shortcuts inactive while a text-entry control is receiving normal typing input, except for explicit Ctrl combinations.
+- Document the shortcuts and verify Windows and Ubuntu CI.
+
+**Status:** planning and implementation in progress.
