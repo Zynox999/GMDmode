@@ -136,6 +136,28 @@ void set_details(const geode::ModInfo* mod) {
     EnableWindow(g_toggle, TRUE);
 }
 
+void extend_list_horizontal_scroll(HWND list, const std::wstring& label) {
+    if (!list || !IsWindow(list)) return;
+    HDC dc = GetDC(list);
+    if (!dc) return;
+    HGDIOBJ previous_font = nullptr;
+    if (g_font) previous_font = SelectObject(dc, g_font);
+    SIZE text_size{};
+    const BOOL measured = GetTextExtentPoint32W(
+        dc, label.c_str(), static_cast<int>(label.size()), &text_size);
+    if (previous_font) SelectObject(dc, previous_font);
+    ReleaseDC(list, dc);
+    if (!measured) return;
+
+    const LRESULT current_extent =
+        SendMessageW(list, LB_GETHORIZONTALEXTENT, 0, 0);
+    const int required_extent = text_size.cx + 24;
+    if (required_extent > current_extent) {
+        SendMessageW(list, LB_SETHORIZONTALEXTENT,
+                     static_cast<WPARAM>(required_extent), 0);
+    }
+}
+
 void refresh_list() {
     const std::wstring query = get_text(g_search);
     std::string previously_selected_id;
@@ -146,6 +168,7 @@ void refresh_list() {
     }
 
     SendMessageW(g_list, LB_RESETCONTENT, 0, 0);
+    SendMessageW(g_list, LB_SETHORIZONTALEXTENT, 0, 0);
     g_visible_mods.clear();
 
     const auto all_mods = g_manager.discover();
@@ -170,6 +193,7 @@ void refresh_list() {
             std::wstring(mod.enabled ? L"[ON]  " : L"[OFF] ") +
             widen(mod.name) + L"  (" + widen(mod.id) + L")";
         SendMessageW(g_list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
+        extend_list_horizontal_scroll(g_list, label);
         if (!previously_selected_id.empty() && mod.id == previously_selected_id) {
             selection_to_restore = static_cast<LRESULT>(index);
         }
@@ -265,6 +289,7 @@ void refresh_catalog_list() {
         ? SendMessageW(g_catalog_sort, CB_GETCURSEL, 0, 0) : 0;
 
     SendMessageW(g_catalog_list, LB_RESETCONTENT, 0, 0);
+    SendMessageW(g_catalog_list, LB_SETHORIZONTALEXTENT, 0, 0);
     g_visible_catalog_entries.clear();
     LRESULT selection_to_restore = LB_ERR;
 
@@ -324,6 +349,7 @@ void refresh_catalog_list() {
             widen(entry.id) + L")  v" + widen(entry.version);
         SendMessageW(g_catalog_list, LB_ADDSTRING, 0,
                      reinterpret_cast<LPARAM>(label.c_str()));
+        extend_list_horizontal_scroll(g_catalog_list, label);
         if (!previously_selected_id.empty() && entry.id == previously_selected_id) {
             selection_to_restore = static_cast<LRESULT>(index);
         }
@@ -623,7 +649,7 @@ LRESULT CALLBACK catalog_window_proc(HWND window, UINT message,
         make(L"BUTTON", L"Install selected", BS_PUSHBUTTON,
              585, 44, 165, 30, ID_CATALOG_INSTALL);
         g_catalog_list = make(L"LISTBOX", L"",
-            WS_BORDER | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
+            WS_BORDER | WS_VSCROLL | WS_HSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
             16, 122, 390, 296, ID_CATALOG_LIST);
         g_catalog_details = make(L"EDIT", L"",
             WS_BORDER | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
@@ -925,7 +951,7 @@ void create_controls(HWND window) {
     make_control(0, L"STATIC", L"INSTALLED MODS", WS_CHILD | WS_VISIBLE,
                  24, 135, 220, 24, 0);
     g_list = make_control(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
-        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
+        WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
         24, 164, 430, 300, ID_LIST);
 
     make_control(0, L"STATIC", L"MOD DETAILS", WS_CHILD | WS_VISIBLE,
