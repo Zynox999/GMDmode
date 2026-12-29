@@ -7,6 +7,7 @@ A custom Geometry Dash mod-loader project for Windows, written in C++17.
 The project is an early-stage Windows mod manager and package-installation prototype. It currently includes:
 
 - Native Windows desktop interface with searchable installed mods and a mod catalog
+- Installed-mod search is case-insensitive and matches both mod names and IDs
 - Mod metadata validation, installation from folders, and safe removal
 - Installed mods are listed in a stable alphabetical order
 - Catalog search is case-insensitive and preserves the selected entry while filtering
