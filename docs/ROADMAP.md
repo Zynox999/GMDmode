@@ -551,3 +551,13 @@ otherwise it selects the first visible mod without discarding the saved ID.
 `catalog/preferences.ini` as it changes and restores it at startup.
 Clearing the search is persisted too.
 
+
+
+## Stage 13.55 — Case-insensitive installed-mod search <completed>
+
+- Normalize the installed-mod search query and searchable mod name/ID using case-insensitive character comparison.
+- Keep matching behavior for both mod names and IDs.
+- Preserve the saved search text, selection restoration, and existing keyboard shortcuts.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implemented. Installed-mod search now ignores letter case while matching both the mod name and ID. The text displayed in the search field is unchanged.
