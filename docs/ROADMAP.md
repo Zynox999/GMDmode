@@ -561,3 +561,14 @@ Clearing the search is persisted too.
 - Verify Windows and Ubuntu CI.
 
 **Status:** implemented. Installed-mod search now ignores letter case while matching both the mod name and ID. The text displayed in the search field is unchanged.
+
+
+## Stage 13.56 — Installed-mod count and empty-state guidance <completed>
+
+- Show the number of visible installed mods against the total discovered count.
+- Explain when the mods folder is empty and suggest the available installation paths.
+- Explain when a search has no matches and remind the user that Esc clears the search.
+- Preserve existing filtering, selection restoration, and responsive layout.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implemented. The installed-mod heading now displays the visible/total count. The details pane gives separate guidance for an empty installation and for a search with no matching mods.
