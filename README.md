@@ -29,7 +29,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 - Native loader diagnostics with DLL paths and Windows error codes
 - Logging with DLL load paths and Windows error codes, plus automated CTest coverage
 
-**Important:** the native DLL loader currently loads modules into the GMDmode process. It is not yet integrated with Geometry Dash and does not establish compatibility with the game or Geode packages. Treat native DLL mods as trusted code only.
+**Important:** the native DLL loader currently loads modules into the GMDmode process. It is not yet integrated with Geometry Dash and does not establish compatibility with the game or GMDmode packages. Treat native DLL mods as trusted code only.
 
 See [Geometry Dash Integration Boundary](docs/INTEGRATION.md) for the current support matrix and requirements for any future game-facing integration.
 
@@ -51,7 +51,7 @@ ctest --test-dir build -C Release --output-on-failure
 Launch the desktop manager:
 
 ```powershell
-.\build\Release\geode.exe
+.\build\Release\GMDmode.exe
 ```
 
 Run it from the repository root so the program can find the `mods` directory.
@@ -64,7 +64,7 @@ Linux currently builds the command-line catalog tool:
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
-./build/geode list
+./build/GMDmode list
 ```
 
 ## Mod metadata
@@ -91,7 +91,7 @@ The `enabled` field is saved in `mod.ini`. In the Windows manager, enabling a mo
 ## Project layout
 
 - `src/` — application source files
-- `include/geode/` — application headers
+- `include/GMDmode/` — application headers
 - `mods/` — mod folders and metadata
 - `docs/` — developer documentation
 - `tests/` — automated tests for the metadata manager
