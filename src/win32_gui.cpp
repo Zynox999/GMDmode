@@ -161,6 +161,21 @@ void extend_list_horizontal_scroll(HWND list, const std::wstring& label) {
 
 const wchar_t* catalog_preferences_path();
 
+void load_main_search() {
+    wchar_t search[1024]{};
+    GetPrivateProfileStringW(L"MainWindow", L"Search", L"", search,
+                             static_cast<DWORD>(std::size(search)),
+                             catalog_preferences_path());
+    if (g_search) SetWindowTextW(g_search, search);
+}
+
+void save_main_search() {
+    if (!g_search) return;
+    const std::wstring search = get_text(g_search);
+    WritePrivateProfileStringW(L"MainWindow", L"Search", search.c_str(),
+                               catalog_preferences_path());
+}
+
 void load_main_selection() {
     wchar_t selected[512]{};
     GetPrivateProfileStringW(L"MainWindow", L"SelectedModId", L"",
@@ -1171,6 +1186,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
     case WM_CREATE:
         create_controls(window);
         load_main_selection();
+        load_main_search();
         layout_main_window(window);
         refresh_list();
         return 0;
@@ -1189,6 +1205,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
     }
     case WM_COMMAND:
         if (LOWORD(wparam) == ID_SEARCH && HIWORD(wparam) == EN_CHANGE) {
+            save_main_search();
             refresh_list();
             return 0;
         }
