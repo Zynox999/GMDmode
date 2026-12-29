@@ -194,6 +194,11 @@ void save_main_selection(const std::wstring& id) {
 
 void refresh_list() {
     const std::wstring query = get_text(g_search);
+    std::wstring normalized_query = query;
+    std::transform(normalized_query.begin(), normalized_query.end(),
+        normalized_query.begin(), [](wchar_t character) {
+            return static_cast<wchar_t>(towlower(character));
+        });
     std::string previously_selected_id;
     const LRESULT old_selection = SendMessageW(g_list, LB_GETCURSEL, 0, 0);
     if (old_selection != LB_ERR &&
@@ -222,8 +227,13 @@ void refresh_list() {
 
     LRESULT selection_to_restore = LB_ERR;
     for (const auto& mod : all_mods) {
-        const std::wstring searchable = widen(mod.name + " " + mod.id);
-        if (!query.empty() && searchable.find(query) == std::wstring::npos) continue;
+        std::wstring searchable = widen(mod.name + " " + mod.id);
+        std::transform(searchable.begin(), searchable.end(), searchable.begin(),
+            [](wchar_t character) {
+                return static_cast<wchar_t>(towlower(character));
+            });
+        if (!normalized_query.empty() &&
+            searchable.find(normalized_query) == std::wstring::npos) continue;
 
         const auto index = g_visible_mods.size();
         g_visible_mods.push_back(mod);
