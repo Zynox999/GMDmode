@@ -539,3 +539,15 @@ are ignored; minimized and maximized states are not persisted.
 mod ID in `catalog/preferences.ini`. It restores the entry when available;
 otherwise it selects the first visible mod without discarding the saved ID.
 
+## Stage 13.54 — Remember main-window search <completed>
+
+- Save the main installed-mod search text in the existing preferences file.
+- Restore the search text on startup and refresh the visible list.
+- Persist changes immediately, including clearing the search with Escape.
+- Preserve selected-mod restoration and existing keyboard shortcuts.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implemented. The main search field now saves its text to
+`catalog/preferences.ini` as it changes and restores it at startup.
+Clearing the search is persisted too.
+
