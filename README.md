@@ -8,6 +8,7 @@ The project is an early-stage Windows mod manager and package-installation proto
 
 - Native Windows desktop interface with searchable installed mods and a mod catalog
 - Installed-mod search is case-insensitive and matches both mod names and IDs
+- Installed-mod list shows the visible/total count and explains when no mods are installed or a search has no matches
 - Mod metadata validation, installation from folders, and safe removal
 - Installed mods are listed in a stable alphabetical order
 - Catalog search is case-insensitive and preserves the selected entry while filtering
