@@ -49,6 +49,7 @@ constexpr int ID_CATALOG_FILTER = 1020;
 constexpr int ID_CATALOG_SORT = 1021;
 constexpr int ID_CATALOG_PACKAGE_FILTER = 1022;
 constexpr int ID_CATALOG_CLEAR_FILTERS = 1023;
+constexpr int ID_MAIN_COUNT = 1024;
 constexpr UINT WM_CATALOG_INSTALL_DONE = WM_APP + 1;
 constexpr UINT WM_CATALOG_INSTALL_PROGRESS = WM_APP + 2;
 
@@ -61,6 +62,7 @@ bool g_catalog_install_running = false;
 std::atomic_bool g_catalog_install_cancel{false};
 HWND g_search = nullptr;
 HWND g_list = nullptr;
+HWND g_main_count = nullptr;
 HWND g_toggle = nullptr;
 HWND g_details = nullptr;
 HWND g_log_window = nullptr;
@@ -247,8 +249,21 @@ void refresh_list() {
         }
     }
 
+    if (g_main_count && IsWindow(g_main_count)) {
+        const std::wstring count_text = L"INSTALLED MODS (" +
+            std::to_wstring(g_visible_mods.size()) + L"/" +
+            std::to_wstring(all_mods.size()) + L")";
+        SetWindowTextW(g_main_count, count_text.c_str());
+    }
+
     if (g_visible_mods.empty()) {
         set_details(nullptr);
+        if (g_details && IsWindow(g_details)) {
+            const wchar_t* message = all_mods.empty()
+                ? L"No mods are installed yet. Use Install from folder or open the catalog."
+                : L"No installed mods match this search. Clear the search with Esc to show all mods.";
+            SetWindowTextW(g_details, message);
+        }
     } else {
         if (selection_to_restore == LB_ERR) selection_to_restore = 0;
         SendMessageW(g_list, LB_SETCURSEL, static_cast<WPARAM>(selection_to_restore), 0);
@@ -1000,8 +1015,8 @@ void create_controls(HWND window) {
                  WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 24, 88, 350, 32, ID_SEARCH);
     g_search = GetDlgItem(window, ID_SEARCH);
 
-    make_control(0, L"STATIC", L"INSTALLED MODS", WS_CHILD | WS_VISIBLE,
-                 24, 135, 220, 24, 0);
+    g_main_count = make_control(0, L"STATIC", L"INSTALLED MODS (0/0)",
+                 WS_CHILD | WS_VISIBLE, 24, 135, 260, 24, ID_MAIN_COUNT);
     g_list = make_control(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
         WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
         24, 164, 430, 300, ID_LIST);
