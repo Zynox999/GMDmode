@@ -165,6 +165,21 @@ void extend_list_horizontal_scroll(HWND list, const std::wstring& label) {
 
 const wchar_t* catalog_preferences_path();
 
+void load_main_filter() {
+    const UINT saved = GetPrivateProfileIntW(L"MainWindow", L"StatusFilter", 0,
+                                             catalog_preferences_path());
+    if (g_main_filter) SendMessageW(g_main_filter, CB_SETCURSEL,
+        static_cast<WPARAM>(saved <= 2 ? saved : 0), 0);
+}
+
+void save_main_filter() {
+    if (!g_main_filter) return;
+    const LRESULT selected = SendMessageW(g_main_filter, CB_GETCURSEL, 0, 0);
+    const UINT value = selected >= 0 && selected <= 2 ? static_cast<UINT>(selected) : 0;
+    WritePrivateProfileStringW(L"MainWindow", L"StatusFilter",
+        std::to_wstring(value).c_str(), catalog_preferences_path());
+}
+
 void load_main_search() {
     wchar_t search[1024]{};
     GetPrivateProfileStringW(L"MainWindow", L"Search", L"", search,
@@ -1244,6 +1259,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         create_controls(window);
         load_main_selection();
         load_main_search();
+        load_main_filter();
         layout_main_window(window);
         refresh_list();
         return 0;
@@ -1267,6 +1283,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             return 0;
         }
         if (LOWORD(wparam) == ID_MAIN_FILTER && HIWORD(wparam) == CBN_SELCHANGE) {
+            save_main_filter();
             refresh_list();
             return 0;
         }
