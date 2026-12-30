@@ -593,3 +593,15 @@ mod name using case-insensitive comparison, with mod ID as a tie-breaker.
 
 **Status:** implemented. The installed-mod list now has an All, Enabled, or
 Disabled filter. The filter combines with the existing search and sorting.
+
+## Stage 13.59 — Persist installed-mod status filter <completed>
+
+- Save the main installed-mod status filter (All, Enabled, or Disabled) in the existing preferences file.
+- Restore the saved filter when the main window starts.
+- Validate stored values and fall back to All mods when the setting is missing or invalid.
+- Keep filter persistence compatible with search, sorting, selection restoration, and the installed-mod count.
+- Verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. The main-window status filter is stored as
+`MainWindow/StatusFilter` in `catalog/preferences.ini`. Valid values are
+restored on startup; missing or out-of-range values select All mods.
