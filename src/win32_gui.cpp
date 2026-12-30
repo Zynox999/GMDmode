@@ -1540,6 +1540,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
                 }
                 continue;
             }
+            if ((GetKeyState(VK_CONTROL) & 0x8000) &&
+                message.wParam >= '1' && message.wParam <= '3') {
+                if (g_main_filter && IsWindow(g_main_filter)) {
+                    const LRESULT filter_index =
+                        static_cast<LRESULT>(message.wParam - '1');
+                    SendMessageW(g_main_filter, CB_SETCURSEL,
+                                 static_cast<WPARAM>(filter_index), 0);
+                    save_main_filter();
+                    refresh_list();
+                }
+                continue;
+            }
             if (message.wParam == VK_F5) {
                 refresh_list();
                 continue;
