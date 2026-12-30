@@ -50,6 +50,7 @@ constexpr int ID_CATALOG_SORT = 1021;
 constexpr int ID_CATALOG_PACKAGE_FILTER = 1022;
 constexpr int ID_CATALOG_CLEAR_FILTERS = 1023;
 constexpr int ID_MAIN_COUNT = 1024;
+constexpr int ID_MAIN_FILTER = 1025;
 constexpr UINT WM_CATALOG_INSTALL_DONE = WM_APP + 1;
 constexpr UINT WM_CATALOG_INSTALL_PROGRESS = WM_APP + 2;
 
@@ -63,6 +64,7 @@ std::atomic_bool g_catalog_install_cancel{false};
 HWND g_search = nullptr;
 HWND g_list = nullptr;
 HWND g_main_count = nullptr;
+HWND g_main_filter = nullptr;
 HWND g_toggle = nullptr;
 HWND g_details = nullptr;
 HWND g_log_window = nullptr;
@@ -196,6 +198,8 @@ void save_main_selection(const std::wstring& id) {
 
 void refresh_list() {
     const std::wstring query = get_text(g_search);
+    const LRESULT enabled_filter = g_main_filter
+        ? SendMessageW(g_main_filter, CB_GETCURSEL, 0, 0) : 0;
     std::wstring normalized_query = query;
     std::transform(normalized_query.begin(), normalized_query.end(),
         normalized_query.begin(), [](wchar_t character) {
@@ -251,6 +255,8 @@ void refresh_list() {
             });
         if (!normalized_query.empty() &&
             searchable.find(normalized_query) == std::wstring::npos) continue;
+        if (enabled_filter == 1 && !mod.enabled) continue;
+        if (enabled_filter == 2 && mod.enabled) continue;
 
         const auto index = g_visible_mods.size();
         g_visible_mods.push_back(mod);
@@ -1032,6 +1038,13 @@ void create_controls(HWND window) {
 
     g_main_count = make_control(0, L"STATIC", L"INSTALLED MODS (0/0)",
                  WS_CHILD | WS_VISIBLE, 24, 135, 260, 24, ID_MAIN_COUNT);
+    g_main_filter = make_control(0, L"COMBOBOX", L"",
+                 WS_CHILD | WS_VISIBLE | WS_BORDER | CBS_DROPDOWNLIST | WS_VSCROLL,
+                 290, 130, 150, 120, ID_MAIN_FILTER);
+    SendMessageW(g_main_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"All mods"));
+    SendMessageW(g_main_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Enabled"));
+    SendMessageW(g_main_filter, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Disabled"));
+    SendMessageW(g_main_filter, CB_SETCURSEL, 0, 0);
     g_list = make_control(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
         WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
         24, 164, 430, 300, ID_LIST);
@@ -1202,6 +1215,8 @@ void layout_main_window(HWND window) {
     const int content_height = std::max(150, content_bottom - 164);
 
     if (g_search) MoveWindow(g_search, margin, 88, width - margin * 2, 32, TRUE);
+    if (g_main_count) MoveWindow(g_main_count, margin, 135, 250, 24, TRUE);
+    if (g_main_filter) MoveWindow(g_main_filter, std::max(margin + 260, width - margin - 160), 130, 160, 120, TRUE);
     if (g_list) MoveWindow(g_list, margin, 164, list_width, content_height, TRUE);
     if (g_details) MoveWindow(g_details, details_x, 164,
                               std::max(260, width - details_x - margin),
@@ -1246,6 +1261,10 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
     case WM_COMMAND:
         if (LOWORD(wparam) == ID_SEARCH && HIWORD(wparam) == EN_CHANGE) {
             save_main_search();
+            refresh_list();
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_MAIN_FILTER && HIWORD(wparam) == CBN_SELCHANGE) {
             refresh_list();
             return 0;
         }
