@@ -282,7 +282,9 @@ void refresh_list() {
         if (g_details && IsWindow(g_details)) {
             const wchar_t* message = all_mods.empty()
                 ? L"No mods are installed yet. Use Install from folder or open the catalog."
-                : L"No installed mods match this search. Clear the search with Esc to show all mods.";
+                : (query.empty() && enabled_filter == 0
+                    ? L"No installed mods are available."
+                    : L"No installed mods match the current search and status filter. Clear the search with Esc or choose All mods.");
             SetWindowTextW(g_details, message);
         }
     } else {
