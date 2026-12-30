@@ -572,3 +572,14 @@ Clearing the search is persisted too.
 - Verify Windows and Ubuntu CI.
 
 **Status:** implemented. The installed-mod heading now displays the visible/total count. The details pane gives separate guidance for an empty installation and for a search with no matching mods.
+
+## Stage 13.57 — Alphabetical installed-mod sorting <completed>
+
+- Sort installed mods by name without regard to letter case.
+- Use mod ID as a deterministic tie-breaker when names match.
+- Keep case-insensitive search and saved selection restoration compatible with sorting.
+- Preserve the existing installed-mod count and empty-state guidance.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implemented. The installed-mod list is now sorted alphabetically by
+mod name using case-insensitive comparison, with mod ID as a tie-breaker.
