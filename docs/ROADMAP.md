@@ -583,3 +583,13 @@ Clearing the search is persisted too.
 
 **Status:** implemented. The installed-mod list is now sorted alphabetically by
 mod name using case-insensitive comparison, with mod ID as a tie-breaker.
+
+## Stage 13.58 — Installed-mod status filter <completed>
+
+- Add a main-list filter for all, enabled, and disabled installed mods.
+- Combine the status filter with case-insensitive search and alphabetical sorting.
+- Preserve selected-mod restoration and installed-mod count/empty-state feedback.
+- Verify Windows and Ubuntu CI.
+
+**Status:** implemented. The installed-mod list now has an All, Enabled, or
+Disabled filter. The filter combines with the existing search and sorting.
