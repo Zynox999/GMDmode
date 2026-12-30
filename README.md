@@ -143,3 +143,4 @@ The main installed-mod list includes a status filter for all mods, enabled
 mods, or disabled mods. The filter works together with the existing
 case-insensitive search and alphabetical sorting.
 The main-window status filter is saved in `catalog/preferences.ini` and restored on the next launch. Missing or invalid saved values safely fall back to **All mods**.
+The installed-mod heading also shows the total enabled and disabled counts alongside the current visible/total count. These totals reflect the complete installed list, not only the active search or status-filter results.
