@@ -136,3 +136,9 @@ The catalog toolbar keeps its search field flexible while anchoring the update a
 The installed-mod list is displayed in case-insensitive alphabetical order by
 mod name. Mod ID is used as a deterministic tie-breaker when names match.
 Search filtering and selection restoration continue to work with the sorted list.
+
+### Installed mod status filter
+
+The main installed-mod list includes a status filter for all mods, enabled
+mods, or disabled mods. The filter works together with the existing
+case-insensitive search and alphabetical sorting.
