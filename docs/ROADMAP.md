@@ -605,3 +605,14 @@ Disabled filter. The filter combines with the existing search and sorting.
 **Status:** implemented. The main-window status filter is stored as
 `MainWindow/StatusFilter` in `catalog/preferences.ini`. Valid values are
 restored on startup; missing or out-of-range values select All mods.
+
+## Stage 13.60 — Show installed-mod status totals <completed>
+
+- Show enabled and disabled totals in the installed-mod heading.
+- Keep the visible/total count tied to the current search and status filter.
+- Calculate enabled/disabled totals from the complete installed-mod list so they remain stable while filtering.
+- Preserve alphabetical ordering, selection restoration, and the saved status filter.
+- Verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. The heading displays the current visible/total count
+plus the complete installed list's enabled and disabled totals.
