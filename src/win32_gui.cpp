@@ -286,9 +286,15 @@ void refresh_list() {
     }
 
     if (g_main_count && IsWindow(g_main_count)) {
+        const auto enabled_count = static_cast<std::size_t>(std::count_if(
+            all_mods.begin(), all_mods.end(),
+            [](const geode::ModInfo& mod) { return mod.enabled; }));
+        const std::size_t disabled_count = all_mods.size() - enabled_count;
         const std::wstring count_text = L"INSTALLED MODS (" +
             std::to_wstring(g_visible_mods.size()) + L"/" +
-            std::to_wstring(all_mods.size()) + L")";
+            std::to_wstring(all_mods.size()) + L")  ON " +
+            std::to_wstring(enabled_count) + L"  OFF " +
+            std::to_wstring(disabled_count);
         SetWindowTextW(g_main_count, count_text.c_str());
     }
 
@@ -1232,7 +1238,7 @@ void layout_main_window(HWND window) {
     const int content_height = std::max(150, content_bottom - 164);
 
     if (g_search) MoveWindow(g_search, margin, 88, width - margin * 2, 32, TRUE);
-    if (g_main_count) MoveWindow(g_main_count, margin, 135, 250, 24, TRUE);
+    if (g_main_count) MoveWindow(g_main_count, margin, 135, 360, 24, TRUE);
     if (g_main_filter) MoveWindow(g_main_filter, std::max(margin + 260, width - margin - 160), 130, 160, 120, TRUE);
     if (g_list) MoveWindow(g_list, margin, 164, list_width, content_height, TRUE);
     if (g_details) MoveWindow(g_details, details_x, 164,
