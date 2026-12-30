@@ -130,3 +130,9 @@ When the catalog window is resized, the mod list and details pane expand with th
 
 
 The catalog toolbar keeps its search field flexible while anchoring the update and install actions to the right edge. Status and active-filter summaries stay aligned with the corresponding content panes when the window is resized.
+
+### Installed mod list sorting
+
+The installed-mod list is displayed in case-insensitive alphabetical order by
+mod name. Mod ID is used as a deterministic tie-breaker when names match.
+Search filtering and selection restoration continue to work with the sorted list.
