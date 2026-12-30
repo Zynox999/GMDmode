@@ -216,7 +216,22 @@ void refresh_list() {
     SendMessageW(g_list, LB_SETHORIZONTALEXTENT, 0, 0);
     g_visible_mods.clear();
 
-    const auto all_mods = g_manager.discover();
+    auto all_mods = g_manager.discover();
+    const auto normalized_name = [](const std::string& name) {
+        std::wstring value = widen(name);
+        std::transform(value.begin(), value.end(), value.begin(),
+            [](wchar_t character) {
+                return static_cast<wchar_t>(towlower(character));
+            });
+        return value;
+    };
+    std::stable_sort(all_mods.begin(), all_mods.end(),
+        [&](const geode::ModInfo& left, const geode::ModInfo& right) {
+            const std::wstring left_name = normalized_name(left.name);
+            const std::wstring right_name = normalized_name(right.name);
+            if (left_name != right_name) return left_name < right_name;
+            return left.id < right.id;
+        });
 
     // Load saved enabled modules once at startup. Search keystrokes must not
     // repeatedly execute module initialization code.
