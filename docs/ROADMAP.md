@@ -616,3 +616,15 @@ restored on startup; missing or out-of-range values select All mods.
 
 **Status:** implemented. The heading displays the current visible/total count
 plus the complete installed list's enabled and disabled totals.
+
+## Stage 13.61 — Keyboard shortcuts for installed-mod status filters <completed>
+
+- Add shortcuts for All, Enabled, and Disabled installed-mod filters.
+- Keep shortcuts available while focus is anywhere in the main window, including the search field.
+- Save the selected filter and refresh the list immediately after a shortcut.
+- Preserve existing Ctrl+F, Escape, and F5 behavior.
+- Verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. Ctrl+1 selects All mods, Ctrl+2 selects Enabled,
+and Ctrl+3 selects Disabled. Each shortcut persists the selection and refreshes
+the installed-mod list immediately.
