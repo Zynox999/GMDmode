@@ -142,3 +142,4 @@ Search filtering and selection restoration continue to work with the sorted list
 The main installed-mod list includes a status filter for all mods, enabled
 mods, or disabled mods. The filter works together with the existing
 case-insensitive search and alphabetical sorting.
+The main-window status filter is saved in `catalog/preferences.ini` and restored on the next launch. Missing or invalid saved values safely fall back to **All mods**.
