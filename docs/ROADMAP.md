@@ -680,3 +680,15 @@ without first clicking the list.
 pane while the main window is active. Ctrl+L continues to focus the mod list.
 
 **CI:** pending.
+
+
+## Stage 13.66 — Keyboard focus shortcut for installed-mod status filter <completed>
+
+- Add Ctrl+Shift+F to focus the installed-mod status filter.
+- Preserve Ctrl+F as the shortcut for the search field.
+- Document the shortcut and verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. Ctrl+Shift+F focuses the All/Enabled/Disabled
+status dropdown; Ctrl+F continues to focus and select the search text.
+
+**CI:** pending.
