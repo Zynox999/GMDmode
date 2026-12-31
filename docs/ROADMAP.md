@@ -640,3 +640,18 @@ the installed-mod list immediately.
 **Status:** implemented. The main status dropdown now displays live totals
 for All mods, Enabled, and Disabled. Counts are calculated from the complete
 installed-mod list, not the currently filtered search results.
+
+
+## Stage 13.63 — Reset installed-mod view shortcut <completed>
+
+- Add a keyboard shortcut to clear the installed-mod search and restore the All mods status filter together.
+- Save the reset search and filter preferences.
+- Refresh the installed-mod list immediately while preserving existing shortcut behavior.
+- Document the shortcut and verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. Pressing **Ctrl+0** in the main window clears the
+installed-mod search, selects **All mods**, saves both preferences, and
+refreshes the list. Existing Ctrl+1/2/3, Ctrl+F, Escape, and F5 shortcuts remain
+available.
+
+**CI:** pending.
