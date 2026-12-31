@@ -1550,6 +1550,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
         if (message.message == WM_KEYDOWN &&
             GetAncestor(GetFocus(), GA_ROOT) == window) {
             if ((GetKeyState(VK_CONTROL) & 0x8000) &&
+                message.wParam == 'L') {
+                if (g_list && IsWindow(g_list)) SetFocus(g_list);
+                continue;
+            }
+            if ((GetKeyState(VK_CONTROL) & 0x8000) &&
                 message.wParam == 'F') {
                 if (g_search && IsWindow(g_search)) {
                     SetFocus(g_search);
