@@ -655,3 +655,16 @@ refreshes the list. Existing Ctrl+1/2/3, Ctrl+F, Escape, and F5 shortcuts remain
 available.
 
 **CI:** pending.
+
+
+## Stage 13.64 — Keyboard focus shortcut for installed-mod list <completed>
+
+- Add Ctrl+L to move keyboard focus directly to the installed-mod list.
+- Keep all existing main-window shortcuts unchanged.
+- Document the shortcut and verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. Ctrl+L moves focus to the installed-mod list
+whenever the main window is active, allowing keyboard navigation of entries
+without first clicking the list.
+
+**CI:** pending.
