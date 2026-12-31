@@ -1565,6 +1565,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
                 continue;
             }
             if ((GetKeyState(VK_CONTROL) & 0x8000) &&
+                message.wParam == '0') {
+                if (g_search && IsWindow(g_search)) SetWindowTextW(g_search, L"");
+                if (g_main_filter && IsWindow(g_main_filter)) {
+                    SendMessageW(g_main_filter, CB_SETCURSEL, 0, 0);
+                    save_main_filter();
+                }
+                if (g_search && IsWindow(g_search)) save_main_search();
+                refresh_list();
+                continue;
+            }
+            if ((GetKeyState(VK_CONTROL) & 0x8000) &&
                 message.wParam >= '1' && message.wParam <= '3') {
                 if (g_main_filter && IsWindow(g_main_filter)) {
                     const LRESULT filter_index =
