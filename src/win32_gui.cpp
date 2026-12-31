@@ -252,6 +252,30 @@ void refresh_list() {
             return left.id < right.id;
         });
 
+    if (g_main_filter && IsWindow(g_main_filter)) {
+        const auto enabled_count = static_cast<std::size_t>(std::count_if(
+            all_mods.begin(), all_mods.end(),
+            [](const geode::ModInfo& mod) { return mod.enabled; }));
+        const std::size_t disabled_count = all_mods.size() - enabled_count;
+        SendMessageW(g_main_filter, CB_RESETCONTENT, 0, 0);
+        const std::wstring all_label = L"All mods (" +
+            std::to_wstring(all_mods.size()) + L")";
+        const std::wstring enabled_label = L"Enabled (" +
+            std::to_wstring(enabled_count) + L")";
+        const std::wstring disabled_label = L"Disabled (" +
+            std::to_wstring(disabled_count) + L")";
+        SendMessageW(g_main_filter, CB_ADDSTRING, 0,
+                     reinterpret_cast<LPARAM>(all_label.c_str()));
+        SendMessageW(g_main_filter, CB_ADDSTRING, 0,
+                     reinterpret_cast<LPARAM>(enabled_label.c_str()));
+        SendMessageW(g_main_filter, CB_ADDSTRING, 0,
+                     reinterpret_cast<LPARAM>(disabled_label.c_str()));
+        const LRESULT safe_filter = enabled_filter >= 0 && enabled_filter <= 2
+            ? enabled_filter : 0;
+        SendMessageW(g_main_filter, CB_SETCURSEL,
+                     static_cast<WPARAM>(safe_filter), 0);
+    }
+
     // Load saved enabled modules once at startup. Search keystrokes must not
     // repeatedly execute module initialization code.
     if (!g_initial_load_attempted) {
