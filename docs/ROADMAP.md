@@ -654,7 +654,7 @@ installed-mod search, selects **All mods**, saves both preferences, and
 refreshes the list. Existing Ctrl+1/2/3, Ctrl+F, Escape, and F5 shortcuts remain
 available.
 
-**CI:** pending.
+**CI:** Build and Test run `52929553623` (code), `52929562381` (README), and `52929573851` (roadmap) — all passed.
 
 
 ## Stage 13.64 — Keyboard focus shortcut for installed-mod list <completed>
@@ -666,5 +666,17 @@ available.
 **Status:** implemented. Ctrl+L moves focus to the installed-mod list
 whenever the main window is active, allowing keyboard navigation of entries
 without first clicking the list.
+
+**CI:** Build and Test run `52951233198` (code), `52951245235` (README), and `52951255964` (roadmap) — all passed.
+
+
+## Stage 13.65 — Keyboard focus shortcut for installed-mod details <completed>
+
+- Add Ctrl+D to move keyboard focus to the installed-mod details pane.
+- Keep Ctrl+L and all existing main-window shortcuts unchanged.
+- Document the shortcut and verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. Ctrl+D moves focus to the installed-mod details
+pane while the main window is active. Ctrl+L continues to focus the mod list.
 
 **CI:** pending.
