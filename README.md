@@ -150,3 +150,7 @@ The installed-mod heading also shows the total enabled and disabled counts along
 Use **Ctrl+1** to show all installed mods, **Ctrl+2** to show enabled mods,
 and **Ctrl+3** to show disabled mods. Each shortcut updates the list immediately
 and saves the selected filter for the next launch.
+
+The installed-mod status filter also shows live totals for each choice:
+**All mods**, **Enabled**, and **Disabled**. Counts are recalculated whenever
+the installed-mod list is refreshed and are independent of the current search.
