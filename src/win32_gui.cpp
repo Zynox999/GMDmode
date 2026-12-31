@@ -1561,6 +1561,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
                 continue;
             }
             if ((GetKeyState(VK_CONTROL) & 0x8000) &&
+                (GetKeyState(VK_SHIFT) & 0x8000) &&
+                message.wParam == 'F') {
+                if (g_main_filter && IsWindow(g_main_filter)) SetFocus(g_main_filter);
+                continue;
+            }
+            if ((GetKeyState(VK_CONTROL) & 0x8000) &&
                 message.wParam == 'F') {
                 if (g_search && IsWindow(g_search)) {
                     SetFocus(g_search);
