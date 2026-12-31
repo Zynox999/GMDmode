@@ -151,8 +151,10 @@ Use **Ctrl+1** to show all installed mods, **Ctrl+2** to show enabled mods,
 and **Ctrl+3** to show disabled mods. Use **Ctrl+0** to clear the search and
 restore the **All mods** filter in one step. Each shortcut updates the list
 immediately and saves the selected filter for the next launch.
-Use **Ctrl+L** to focus the installed-mod list and **Ctrl+D** to focus
-its details pane. These shortcuts work while the main window is active.
+Use **Ctrl+L** to focus the installed-mod list, **Ctrl+D** to focus
+its details pane, and **Ctrl+E** to focus the Enable / Disable action button.
+These shortcuts work while the main window is active. The action button is
+focused only when a mod is selected and the button is enabled.
 
 The installed-mod status filter also shows live totals for each choice:
 **All mods**, **Enabled**, and **Disabled**. Counts are recalculated whenever
