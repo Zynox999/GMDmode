@@ -628,3 +628,15 @@ plus the complete installed list's enabled and disabled totals.
 **Status:** implemented. Ctrl+1 selects All mods, Ctrl+2 selects Enabled,
 and Ctrl+3 selects Disabled. Each shortcut persists the selection and refreshes
 the installed-mod list immediately.
+
+## Stage 13.62 — Show live totals in installed-mod status filter <completed>
+
+- Display the number of installed mods in each status-filter choice.
+- Recalculate All, Enabled, and Disabled totals whenever the installed list refreshes.
+- Keep totals independent of the current search and preserve the selected filter.
+- Preserve status-filter persistence and keyboard shortcuts.
+- Verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. The main status dropdown now displays live totals
+for All mods, Enabled, and Disabled. Counts are calculated from the complete
+installed-mod list, not the currently filtered search results.
