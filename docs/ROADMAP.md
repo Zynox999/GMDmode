@@ -679,7 +679,7 @@ without first clicking the list.
 **Status:** implemented. Ctrl+D moves focus to the installed-mod details
 pane while the main window is active. Ctrl+L continues to focus the mod list.
 
-**CI:** pending.
+**CI:** Build and Test runs `52953414663` (code), `52953424946` (README), and `52953436650` (roadmap) — all passed.
 
 
 ## Stage 13.66 — Keyboard focus shortcut for installed-mod status filter <completed>
@@ -690,5 +690,19 @@ pane while the main window is active. Ctrl+L continues to focus the mod list.
 
 **Status:** implemented. Ctrl+Shift+F focuses the All/Enabled/Disabled
 status dropdown; Ctrl+F continues to focus and select the search text.
+
+**CI:** Build and Test runs `52954097229` (code), `52954106877` (README), and `52954117624` (roadmap) — all passed.
+
+
+## Stage 13.67 — Keyboard focus shortcut for the mod action button <completed>
+
+- Add Ctrl+E to move keyboard focus to the Enable / Disable action button.
+- Focus the button only when a mod is selected and the action is enabled.
+- Preserve existing keyboard shortcuts and selection behavior.
+- Document the shortcut and verify Windows and Ubuntu build/test CI.
+
+**Status:** implemented. Ctrl+E focuses the Enable / Disable button when
+the selected mod makes the action available. If no mod is selected, or the
+button is disabled, focus is left unchanged.
 
 **CI:** pending.
