@@ -157,3 +157,7 @@ its details pane. These shortcuts work while the main window is active.
 The installed-mod status filter also shows live totals for each choice:
 **All mods**, **Enabled**, and **Disabled**. Counts are recalculated whenever
 the installed-mod list is refreshed and are independent of the current search.
+
+
+Use **Ctrl+Shift+F** to move keyboard focus to the installed-mod status
+filter. You can then use the arrow keys to choose All, Enabled, or Disabled.
